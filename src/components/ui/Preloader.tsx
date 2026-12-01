@@ -34,55 +34,34 @@ export default function Preloader() {
 
   if (isComplete) return null;
 
-  // SVG curved path variants for the curtain exit (U-curve liquid trail)
-  const curveVariants = {
-    initial: {
-      d: "M0 0 L100 0 L100 100 Q50 100 0 100 Z"
-    },
-    animate: {
-      d: "M0 0 L100 0 L100 100 Q50 100 0 100 Z"
-    },
-    exit: {
-      d: [
-        "M0 0 L100 0 L100 100 Q50 100 0 100 Z",
-        "M0 0 L100 0 L100 0 Q50 30 0 0 Z",
-        "M0 0 L100 0 L100 0 Q50 0 0 0 Z"
-      ],
-      transition: {
-        duration: 0.85,
-        times: [0, 0.5, 1],
-        ease: [0.76, 0, 0.24, 1] as any
-      }
-    }
-  };
-
   const name = "TALHA IRFAN";
 
   return (
     <div id="preloader-root" className="fixed inset-0 w-full h-full z-[99999] overflow-hidden select-none pointer-events-none touch-none flex items-center justify-center">
-      {/* Background SVG Curtain */}
-      <svg
-        className="absolute inset-0 w-full h-full fill-[#070707] z-10 pointer-events-auto"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-      >
-        <motion.path
-          d="M0 0 L100 0 L100 100 Q50 100 0 100 Z"
-          variants={curveVariants}
-          initial="initial"
-          animate={status === "exiting" ? "exit" : "animate"}
-          onAnimationComplete={() => {
-            if (status === "exiting") {
-              setIsComplete(true);
-              sessionStorage.setItem("portfolio-visited", "true");
-              document.body.style.overflow = "unset";
-            }
-          }}
-        />
-      </svg>
-
+      {/* Background curtain: slides up, edge curve scales with width so it stays subtle on mobile */}
+      <motion.div
+        className="absolute inset-0 z-10 bg-[#070707] pointer-events-auto"
+        initial={{ y: "0%" }}
+        animate={
+          status === "exiting"
+            ? {
+                y: "-100%",
+                borderBottomLeftRadius: "50% clamp(16px, 4vw, 64px)",
+                borderBottomRightRadius: "50% clamp(16px, 4vw, 64px)",
+              }
+            : { y: "0%" }
+        }
+        transition={{ duration: 0.85, ease: [0.76, 0, 0.24, 1] }}
+        onAnimationComplete={() => {
+          if (status === "exiting") {
+            setIsComplete(true);
+            sessionStorage.setItem("portfolio-visited", "true");
+            document.body.style.overflow = "unset";
+          }
+        }}
+      />
       {/* Center Text (Elegant masked slide-up letter transition) */}
-      <div className="z-20 pointer-events-auto flex items-center justify-center px-4 overflow-hidden">
+      <div className="z-20 pointer-events-auto flex items-center justify-center px-4">
         <AnimatePresence>
           {status === "active" && (
             <motion.div
@@ -93,45 +72,35 @@ export default function Preloader() {
               variants={{
                 visible: {
                   transition: {
-                    staggerChildren: 0.035,
+                    staggerChildren: 0.12,
                   }
                 },
                 exit: {
-                  opacity: 0,
-                  y: -30,
+                  y: "-100vh",
                   transition: {
-                    duration: 0.5,
+                    duration: 0.85,
                     ease: [0.76, 0, 0.24, 1]
                   }
                 }
               }}
-              className="text-3xl sm:text-4xl md:text-5xl font-semibold tracking-[0.25em] font-sans text-white leading-none text-center flex items-center justify-center gap-0.5 select-none"
+              className="text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight font-sans text-white leading-none text-center flex items-center justify-center gap-[0.3em] select-none"
             >
-              {name.split("").map((char, index) => {
-                if (char === " ") {
-                  return <span key={index} className="inline-block w-2 sm:w-4" />;
-                }
-                return (
-                  <span key={index} className="inline-block overflow-hidden py-2 -my-2">
-                    <motion.span
-                      className="inline-block origin-bottom"
-                      variants={{
-                        hidden: { y: "105%", opacity: 0 },
-                        visible: {
-                          y: 0,
-                          opacity: 1,
-                          transition: {
-                            duration: 0.7,
-                            ease: [0.215, 0.61, 0.355, 1], // premium bezier
-                          }
-                        }
-                      }}
-                    >
-                      {char}
-                    </motion.span>
-                  </span>
-                );
-              })}
+              {name.split(" ").map((word, index) => (
+                <span key={index} className="inline-block overflow-hidden py-2 -my-2">
+                  <motion.span
+                    className="inline-block"
+                    variants={{
+                      hidden: { y: "110%" },
+                      visible: {
+                        y: 0,
+                        transition: { duration: 0.8, ease: [0.215, 0.61, 0.355, 1] },
+                      },
+                    }}
+                  >
+                    {word}
+                  </motion.span>
+                </span>
+              ))}
             </motion.div>
           )}
         </AnimatePresence>
