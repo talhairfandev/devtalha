@@ -13,14 +13,15 @@ import {
   type PendingUploadValue,
 } from "@/lib/admin/uploads";
 import { isVideoUrl } from "@/lib/media";
+import { SAFE_IMAGE_ACCEPT, SAFE_MEDIA_ACCEPT, SAFE_VIDEO_ACCEPT } from "@/lib/security";
 import { cn } from "@/lib/utils";
 
 type Notify = (type: "success" | "error", message: string) => void;
 
 const ACCEPT: Record<MediaKind, string> = {
-  image: "image/*",
-  video: "video/*",
-  media: "image/*,video/*",
+  image: SAFE_IMAGE_ACCEPT,
+  video: SAFE_VIDEO_ACCEPT,
+  media: SAFE_MEDIA_ACCEPT,
 };
 
 const KIND_HINT: Record<MediaKind, string> = {

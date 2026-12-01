@@ -7,6 +7,7 @@ import { Eye, Upload, X } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
 
 import { cn } from "@/lib/utils";
+import { SAFE_IMAGE_ACCEPT } from "@/lib/security";
 import { validateMediaFile } from "@/lib/admin/fieldRules";
 import { ConfirmModal } from "@/app/admin/components/ConfirmModal";
 
@@ -97,7 +98,7 @@ export function ImageUploader({
       >
         <Upload size={14} />
         {hasPendingFile ? "Change Selected Image" : buttonLabel ?? "Upload Image"}
-        <input type="file" accept="image/*" onChange={handleSelect} className="hidden" />
+        <input type="file" accept={SAFE_IMAGE_ACCEPT} onChange={handleSelect} className="hidden" />
       </label>
       {canDeleteStoredImage ? (
         <button

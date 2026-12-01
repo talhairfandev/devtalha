@@ -10,6 +10,7 @@ import type { ServicesItem, ServicesMetaSection } from "@/types/content";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { BASE_REVEAL, PREMIUM_EASE, REVEAL_VIEWPORT } from "@/lib/motion";
 import { RollText } from "./ui/RollText";
+import { sanitizeHref } from "@/lib/security";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -34,7 +35,7 @@ export default function Services({ data, meta }: { data?: ServicesItem[] | null;
   const profileImageUrl = meta?.profile_image_url?.trim() ?? '';
   const introText = meta?.intro_text?.trim() ?? '';
   const ctaText = meta?.cta_text?.trim() ?? '';
-  const ctaUrl = meta?.cta_url?.trim() ?? '';
+  const ctaUrl = sanitizeHref(meta?.cta_url, '');
 
   const servicesList: Service[] = data && data.length > 0
     ? data.map((s) => ({

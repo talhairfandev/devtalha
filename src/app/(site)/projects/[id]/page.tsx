@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import ProjectDetailClient from "@/components/projects/ProjectDetailClient";
 
 import { getWorkById, getWorks } from "@/lib/queries";
+import { isValidUuid, safeJsonLd } from "@/lib/security";
 
 type ProjectDetailPageProps = {
   params: Promise<{ id: string }>;
@@ -18,7 +19,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: ProjectDetailPageProps): Promise<Metadata> {
   const { id } = await params;
-  const project = await getWorkById(id);
+  const project = isValidUuid(id) ? await getWorkById(id) : null;
 
   if (!project) {
     return {
@@ -66,6 +67,9 @@ export async function generateMetadata({ params }: ProjectDetailPageProps): Prom
 
 export default async function ProjectDetailPage({ params }: ProjectDetailPageProps) {
   const { id } = await params;
+  if (!isValidUuid(id)) {
+    notFound();
+  }
   const project = await getWorkById(id);
 
   if (!project) {
@@ -126,7 +130,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(projectJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(projectJsonLd) }}
       />
       <ProjectDetailClient project={project} nextProject={nextProject} />
     </>

@@ -6,10 +6,12 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
 
-    // Dynamic title & subtitle from query parameters
-    const title = searchParams.get("title") || "Talha Irfan";
-    const subtitle =
+    // Dynamic title & subtitle from query parameters (clamped to prevent Edge resource abuse)
+    const rawTitle = searchParams.get("title") || "Talha Irfan";
+    const rawSubtitle =
       searchParams.get("subtitle") || "Full-Stack Web Developer — Next.js, React, Node.js & Supabase";
+    const title = rawTitle.trim().slice(0, 120) || "Talha Irfan";
+    const subtitle = rawSubtitle.trim().slice(0, 240) || "Full-Stack Web Developer — Next.js, React, Node.js & Supabase";
 
     return new ImageResponse(
       (
@@ -126,7 +128,7 @@ export async function GET(request: Request) {
       }
     );
   } catch (e: unknown) {
-    const errorMessage = e instanceof Error ? e.message : "Failed to generate OG image";
-    return new Response(errorMessage, { status: 500 });
+    console.error("OG image generation error:", e);
+    return new Response("Failed to generate OG image", { status: 500 });
   }
 }

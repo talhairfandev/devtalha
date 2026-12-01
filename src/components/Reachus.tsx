@@ -7,6 +7,7 @@ import { motion, AnimatePresence, useScroll, useTransform, useSpring } from 'fra
 import type { ReachSocial, ReachusSection } from "@/types/content";
 import { useMotionPreferences } from "@/hooks/useMotionPreferences";
 import MediaRenderer from "@/components/ui/MediaRenderer";
+import { isValidEmail, sanitizeHref } from "@/lib/security";
 
 export default function Reachus({ data }: { data?: ReachusSection | null }) {
   const { prefersReducedMotion, isMobile, allowParallax } = useMotionPreferences();
@@ -356,13 +357,19 @@ export default function Reachus({ data }: { data?: ReachusSection | null }) {
                               DIRECT EMAIL
                             </span>
                             <div className="flex items-center gap-3 flex-wrap">
-                              <a
-                                href={`mailto:${email}`}
-                                className="inline-flex items-center gap-3 text-lg sm:text-xl md:text-2xl font-medium tracking-tight text-white hover:text-white/70 transition-colors border-b border-white/20 pb-1.5 group"
-                              >
-                                {email}
-                                <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
-                              </a>
+                              {isValidEmail(email) ? (
+                                <a
+                                  href={`mailto:${email}`}
+                                  className="inline-flex items-center gap-3 text-lg sm:text-xl md:text-2xl font-medium tracking-tight text-white hover:text-white/70 transition-colors border-b border-white/20 pb-1.5 group"
+                                >
+                                  {email}
+                                  <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+                                </a>
+                              ) : (
+                                <span className="inline-flex items-center gap-3 text-lg sm:text-xl md:text-2xl font-medium tracking-tight text-white border-b border-white/20 pb-1.5">
+                                  {email}
+                                </span>
+                              )}
                               <button
                                 onClick={handleCopyEmail}
                                 title="Copy email to clipboard"
@@ -428,9 +435,9 @@ export default function Reachus({ data }: { data?: ReachusSection | null }) {
                                 initial={{ opacity: 0, x: -12 }}
                                 animate={{ opacity: 1, x: 0 }}
                                 transition={{ duration: 0.35, delay: 0.35 + i * 0.06, ease: "easeOut" }}
-                                href={social.href}
+                                href={sanitizeHref(social.href)}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener noreferrer"
                                 className="flex items-center justify-between border-b border-white/10 pb-2 text-xs font-bold tracking-widest text-white/60 hover:text-white transition-colors group"
                               >
                                 <span>{social.name}</span>

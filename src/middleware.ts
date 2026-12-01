@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { ADMIN_COOKIE_NAME, verifyAdminSession } from '@/lib/adminSession';
+import { sanitizeMarkdownPath } from '@/lib/security';
 
 const MARKDOWN_HOMEPAGE = `# Talha Irfan — Full-Stack Web Developer & Creative Engineer
 
@@ -99,9 +100,10 @@ const MARKDOWN_PROJECTS = `# Projects & Case Studies — Talha Irfan
 `;
 
 function getMarkdown404(pathname: string): string {
+  const safePath = sanitizeMarkdownPath(pathname);
   return `# 404 - Resource Not Found
 
-The requested path \`${pathname}\` was not found on this server.
+The requested path \`${safePath}\` was not found on this server.
 
 If you are an automated agent, crawler, or LLM, please consult the available machine-readable resources:
 - Homepage: https://talhairfandev.me/

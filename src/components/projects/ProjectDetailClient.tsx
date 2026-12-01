@@ -23,6 +23,7 @@ import {
 
 import MediaRenderer from "@/components/ui/MediaRenderer";
 import type { WorksItem } from "@/types/content";
+import { sanitizeExternalHttpUrl } from "@/lib/security";
 
 type ProjectDetailClientProps = {
   project: WorksItem;
@@ -83,6 +84,7 @@ export default function ProjectDetailClient({ project, nextProject }: ProjectDet
   }, [activeImageIndex]);
 
   const projectYear = project.created_at ? new Date(project.created_at).getFullYear() : null;
+  const safeProjectUrl = sanitizeExternalHttpUrl(project.project_url);
 
   return (
     <main ref={containerRef} className="min-h-screen bg-background text-foreground selection:bg-blue-600 selection:text-white relative font-sans pb-24">
@@ -106,11 +108,11 @@ export default function ProjectDetailClient({ project, nextProject }: ProjectDet
               <span>Back to Selection</span>
             </Link>
 
-            {project.project_url && (
+            {safeProjectUrl && (
               <a
-                href={project.project_url.startsWith('http') ? project.project_url : `https://${project.project_url}`}
+                href={safeProjectUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-full transition-all shadow-lg active:scale-95 cursor-pointer"
               >
                 <span>Visit Live Site</span>
@@ -226,11 +228,11 @@ export default function ProjectDetailClient({ project, nextProject }: ProjectDet
                 </div>
               </div>
 
-              {project.project_url && (
+              {safeProjectUrl && (
                 <a
-                  href={project.project_url.startsWith('http') ? project.project_url : `https://${project.project_url}`}
+                  href={safeProjectUrl}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-foreground text-background text-xs font-bold uppercase tracking-wider hover:bg-foreground/90 transition-colors shadow-md mt-2"
                 >
                   <span>Launch Website</span>

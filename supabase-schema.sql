@@ -148,8 +148,8 @@ ALTER TABLE reachus ADD COLUMN IF NOT EXISTS inquiry_text TEXT NOT NULL DEFAULT 
 -- 7. Footer (single row)
 CREATE TABLE IF NOT EXISTS footer (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  background_mode TEXT NOT NULL DEFAULT 'solid',
-  text_theme TEXT NOT NULL DEFAULT 'light',
+  background_mode TEXT NOT NULL DEFAULT 'solid' CHECK (background_mode IN ('solid', 'image')),
+  text_theme TEXT NOT NULL DEFAULT 'light' CHECK (text_theme IN ('light', 'dark')),
   background_image_url TEXT NOT NULL DEFAULT '',
   newsletter_heading TEXT NOT NULL DEFAULT 'Stay connected',
   newsletter_description TEXT NOT NULL DEFAULT 'Join our newsletter and stay updated on the latest trends in digital design',
@@ -162,6 +162,39 @@ CREATE TABLE IF NOT EXISTS footer (
 ALTER TABLE footer ADD COLUMN IF NOT EXISTS background_mode TEXT NOT NULL DEFAULT 'solid';
 ALTER TABLE footer ADD COLUMN IF NOT EXISTS text_theme TEXT NOT NULL DEFAULT 'light';
 ALTER TABLE footer ADD COLUMN IF NOT EXISTS background_image_url TEXT NOT NULL DEFAULT '';
+
+-- 8. Why Choose Us Section (single row)
+CREATE TABLE IF NOT EXISTS why_choose_us (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  label TEXT NOT NULL DEFAULT '[ WHY CHOOSE US ]',
+  heading TEXT NOT NULL DEFAULT 'A studio cut for brands that refuse to play safe',
+  studio_name TEXT NOT NULL DEFAULT 'Talha Studio®',
+  studio_image_url TEXT NOT NULL DEFAULT '',
+  studio_since TEXT NOT NULL DEFAULT 'Since 2019',
+  testimonial_text TEXT NOT NULL DEFAULT '',
+  revenue_stat TEXT NOT NULL DEFAULT '$20M+',
+  revenue_label TEXT NOT NULL DEFAULT 'Revenue generated for our clients',
+  scale_stat TEXT NOT NULL DEFAULT '120+',
+  scale_description TEXT NOT NULL DEFAULT '',
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- 9. Supa Section (single row)
+CREATE TABLE IF NOT EXISTS supasection (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  label TEXT NOT NULL DEFAULT '[ DESIGN & DEVELOPMENT ]',
+  heading TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  image_url TEXT NOT NULL DEFAULT '',
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- 10. Global Settings (single row)
+CREATE TABLE IF NOT EXISTS settings (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  default_theme TEXT NOT NULL DEFAULT 'light' CHECK (default_theme IN ('light', 'dark')),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
 
 -- ============================================================
 -- RLS Policies: Public read, authenticated write
@@ -178,6 +211,9 @@ ALTER TABLE process_meta ENABLE ROW LEVEL SECURITY;
 ALTER TABLE section_order ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reachus ENABLE ROW LEVEL SECURITY;
 ALTER TABLE footer ENABLE ROW LEVEL SECURITY;
+ALTER TABLE why_choose_us ENABLE ROW LEVEL SECURITY;
+ALTER TABLE supasection ENABLE ROW LEVEL SECURITY;
+ALTER TABLE settings ENABLE ROW LEVEL SECURITY;
 
 -- Public read for all tables
 DROP POLICY IF EXISTS "Public read" ON hero;
@@ -202,16 +238,42 @@ DROP POLICY IF EXISTS "Public read" ON reachus;
 CREATE POLICY "Public read" ON reachus FOR SELECT USING (true);
 DROP POLICY IF EXISTS "Public read" ON footer;
 CREATE POLICY "Public read" ON footer FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Public read" ON why_choose_us;
+CREATE POLICY "Public read" ON why_choose_us FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Public read" ON supasection;
+CREATE POLICY "Public read" ON supasection FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Public read" ON settings;
+CREATE POLICY "Public read" ON settings FOR SELECT USING (true);
 
 -- Service role can do everything (admin panel uses service role key)
 -- No additional policies needed since service role bypasses RLS
 
 -- ============================================================
--- Storage Bucket
+-- Storage Bucket (200 MB limit, safe raster image & video MIME types only)
 -- ============================================================
-INSERT INTO storage.buckets (id, name, public) 
-VALUES ('portfolio-images', 'portfolio-images', true)
-ON CONFLICT (id) DO NOTHING;
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'portfolio-images',
+  'portfolio-images',
+  true,
+  209715200,
+  ARRAY[
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/avif',
+    'image/gif',
+    'video/mp4',
+    'video/webm',
+    'video/quicktime',
+    'video/ogg',
+    'video/x-m4v'
+  ]
+)
+ON CONFLICT (id) DO UPDATE
+SET
+  file_size_limit = EXCLUDED.file_size_limit,
+  allowed_mime_types = EXCLUDED.allowed_mime_types;
 
 -- Allow public read on storage
 DROP POLICY IF EXISTS "Public read storage" ON storage.objects;

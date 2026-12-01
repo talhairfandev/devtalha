@@ -1,5 +1,6 @@
 import type { FieldConfig, SectionRecord } from "@/lib/admin/types";
 import { isPendingUploadValue } from "@/lib/admin/uploads";
+import { getSafeExtensionForMime, isHttpUrl, isValidEmail, sanitizeHref } from "@/lib/security";
 
 /** Must match MAX_UPLOAD_BYTES in src/app/api/admin/upload/sign/route.ts */
 export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
@@ -24,27 +25,18 @@ export function getMissingRequiredFields(fields: FieldConfig[], data: SectionRec
     .map((field) => field.label);
 }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-function isHttpUrl(value: string) {
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
 /** Accepts full URLs, on-page anchors, site paths, mailto: and tel: links. */
 export function isValidLink(value: string) {
-  return /^(#|\/(?!\/)|mailto:|tel:)/i.test(value) || isHttpUrl(value);
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return sanitizeHref(trimmed, "") !== "";
 }
 
 /** Returns a message when a non-empty value doesn't match the expected format. */
 export function getFormatError(format: FieldConfig["format"], raw: unknown): string | null {
   const value = typeof raw === "string" ? raw.trim() : "";
   if (!format || !value) return null;
-  if (format === "email" && !EMAIL_RE.test(value)) return "Enter a valid email address, e.g. hello@example.com.";
+  if (format === "email" && !isValidEmail(value)) return "Enter a valid email address, e.g. hello@example.com.";
   if (format === "url" && !isHttpUrl(value)) return "Enter a full URL starting with https://";
   if (format === "link" && !isValidLink(value)) return "Use a full URL (https://...), an anchor like #contact, or a path like /projects.";
   return null;
@@ -96,14 +88,14 @@ export type MediaKind = "image" | "video" | "media";
 
 /** Returns an error message, or null when the file is acceptable. */
 export function validateMediaFile(file: File, kind: MediaKind): string | null {
-  const isImage = file.type.startsWith("image/");
-  const isVideo = file.type.startsWith("video/");
+  const ext = getSafeExtensionForMime(file.type, kind);
+  if (!ext) {
+    if (kind === "image") return `"${file.name}" must be a JPG, PNG, WebP, AVIF, or GIF image.`;
+    if (kind === "video") return `"${file.name}" must be an MP4, WebM, MOV, OGG, or M4V video.`;
+    return `"${file.name}" must be a supported image (JPG/PNG/WebP/AVIF/GIF) or video (MP4/WebM/MOV/OGG/M4V).`;
+  }
 
-  if (kind === "image" && !isImage) return `"${file.name}" is not an image file.`;
-  if (kind === "video" && !isVideo) return `"${file.name}" is not a video file.`;
-  if (kind === "media" && !isImage && !isVideo) return `"${file.name}" must be an image or video.`;
-
-  if (file.size > MAX_UPLOAD_BYTES) {
+  if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
     return `"${file.name}" is ${formatBytes(file.size)}. The limit is ${formatBytes(MAX_UPLOAD_BYTES)}.`;
   }
 

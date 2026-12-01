@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import MediaRenderer from "@/components/ui/MediaRenderer";
 import CurvedLoop from "@/components/ui/CurvedLoop";
 import type { FooterSection } from "@/types/content";
+import { isValidEmail } from "@/lib/security";
 
 export default function Footer({ data }: { data?: FooterSection | null }) {
   const backgroundMode = data?.background_mode === "image" ? "image" : "solid";
@@ -137,7 +138,13 @@ export default function Footer({ data }: { data?: FooterSection | null }) {
                   Contact Us
                 </h4>
                 <div className="flex flex-col gap-5">
-                  {email ? <a href={`mailto:${email}`} className={linkClass}>{email}</a> : null}
+                  {email ? (
+                    isValidEmail(email) ? (
+                      <a href={`mailto:${email}`} className={linkClass}>{email}</a>
+                    ) : (
+                      <span className={linkClass}>{email}</span>
+                    )
+                  ) : null}
                   <span className={linkClass}>Available Worldwide</span>
                 </div>
               </div>

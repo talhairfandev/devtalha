@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { getSettings } from "@/lib/queries";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
+import { safeJsonLd } from "@/lib/security";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -206,7 +207,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const settings = await getSettings();
-  const defaultTheme = settings?.default_theme || "light";
+  const defaultTheme = settings?.default_theme === "dark" ? "dark" : "light";
 
   return (
     <html 
@@ -224,7 +225,7 @@ export default async function RootLayout({
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdData) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLdData) }}
         />
         <script
           dangerouslySetInnerHTML={{
@@ -236,7 +237,7 @@ export default async function RootLayout({
               } catch (e) {}
               try {
                 const savedTheme = localStorage.getItem('portfolio-theme');
-                const theme = savedTheme || '${defaultTheme}';
+                const theme = savedTheme || ${JSON.stringify(defaultTheme)};
                 if (theme === 'dark') {
                   document.documentElement.classList.add('dark');
                 } else {

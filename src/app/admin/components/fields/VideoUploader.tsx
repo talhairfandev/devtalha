@@ -6,6 +6,7 @@ import { Upload, X } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
 
 import { cn } from "@/lib/utils";
+import { SAFE_VIDEO_ACCEPT } from "@/lib/security";
 import { validateMediaFile } from "@/lib/admin/fieldRules";
 import { ConfirmModal } from "@/app/admin/components/ConfirmModal";
 
@@ -89,7 +90,7 @@ export function VideoUploader({
       >
         <Upload size={14} />
         {hasPendingFile ? "Change Selected Video" : buttonLabel ?? "Upload Video"}
-        <input type="file" accept="video/*" onChange={handleSelect} className="hidden" />
+        <input type="file" accept={SAFE_VIDEO_ACCEPT} onChange={handleSelect} className="hidden" />
       </label>
       {canDeleteStoredImage ? (
         <button

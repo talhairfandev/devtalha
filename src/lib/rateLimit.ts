@@ -67,7 +67,20 @@ export function resetFailures(key: string) {
 }
 
 export function getClientIp(headers: Headers): string {
+  // Prefer platform-set single-value headers that cannot be trivially appended by clients.
+  const platformIp =
+    headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() ||
+    headers.get('cf-connecting-ip')?.trim() ||
+    headers.get('x-real-ip')?.trim();
+  if (platformIp) return platformIp;
+
   const forwarded = headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0].trim();
-  return headers.get('x-real-ip')?.trim() || 'unknown';
+  if (forwarded) {
+    // Take the rightmost proxy-appended IP when behind a single reverse proxy,
+    // or fallback to first if only one entry exists.
+    const parts = forwarded.split(',').map((p) => p.trim()).filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1];
+  }
+
+  return 'unknown';
 }
