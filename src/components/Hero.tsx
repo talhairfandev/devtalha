@@ -2,6 +2,7 @@
 
 import { motion, useScroll, useTransform, useMotionValue, useSpring, useVelocity, useAnimationFrame } from "framer-motion";
 import { useState, useRef, useEffect } from "react";
+import { getImageProps } from "next/image";
 import MediaRenderer from "@/components/ui/MediaRenderer";
 import { isVideoUrl } from "@/lib/media";
 import type { HeroSection } from "@/types/content";
@@ -22,6 +23,13 @@ export default function Hero({ data }: { data?: HeroSection | null }) {
   const mobileBgImage = data?.mobile_background_image_url?.trim() || desktopBgImage;
   const hasMobileImage = !isVideo && !!mobileBgImage && mobileBgImage !== desktopBgImage;
   const nameLabel = data?.name_label?.trim() ?? '';
+  const heroImageBase = { alt: "", fill: true, sizes: "100vw", priority: true, fetchPriority: "high" as const, className: "object-cover animate-none" };
+  const heroDesktopSrcSet = hasMobileImage
+    ? getImageProps({ ...heroImageBase, src: desktopBgImage, quality: 85 }).props.srcSet
+    : undefined;
+  const heroMobileImgProps = hasMobileImage
+    ? getImageProps({ ...heroImageBase, src: mobileBgImage, quality: 80 }).props
+    : null;
   const [isDesktopLoaded, setIsDesktopLoaded] = useState(false);
   const [isMobileLoaded, setIsMobileLoaded] = useState(false);
   const isLoaded = isVideo
@@ -188,8 +196,25 @@ export default function Hero({ data }: { data?: HeroSection | null }) {
               />
             ) : (
               <>
-                {desktopBgImage ? (
-                  <div className={`absolute inset-0 ${hasMobileImage ? 'hidden md:block' : ''}`}>
+                {hasMobileImage && heroMobileImgProps ? (
+                  // One <picture> so the browser downloads only the image that matches
+                  // the viewport (two eager <img>s would both be fetched and preloaded).
+                  <picture>
+                    <source media="(min-width: 768px)" srcSet={heroDesktopSrcSet} />
+                    <img
+                      {...heroMobileImgProps}
+                      ref={mobileImageRef}
+                      alt=""
+                      onLoad={() => {
+                        setIsDesktopLoaded(true);
+                        setIsMobileLoaded(true);
+                      }}
+                    />
+                  </picture>
+                ) : null}
+
+                {!hasMobileImage && desktopBgImage ? (
+                  <div className="absolute inset-0">
                     <MediaRenderer
                       imageRef={desktopImageRef}
                       src={desktopBgImage}
@@ -205,22 +230,6 @@ export default function Hero({ data }: { data?: HeroSection | null }) {
                   </div>
                 ) : null}
 
-                {hasMobileImage && (
-                  <div className="absolute inset-0 md:hidden">
-                    <MediaRenderer
-                      imageRef={mobileImageRef}
-                      src={mobileBgImage}
-                      alt="Hero Background"
-                      fill
-                      priority
-                      fetchPriority="high"
-                      quality={80}
-                      className="object-cover animate-none"
-                      sizes="100vw"
-                      onLoad={() => setIsMobileLoaded(true)}
-                    />
-                  </div>
-                )}
               </>
             )}
           </motion.div>

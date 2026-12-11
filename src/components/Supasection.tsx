@@ -84,7 +84,6 @@ export default function Supasection({ data }: { data?: SupasectionSection | null
               videoClassName="absolute inset-0 h-full w-full object-cover"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 100vw, 100vw"
               quality={90}
-              priority
             />
           </motion.div>
         ) : null}

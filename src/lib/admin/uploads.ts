@@ -72,7 +72,7 @@ function putWithProgress(path: string, token: string, file: File, onProgress: (f
   const url = `${baseUrl}/storage/v1/object/upload/sign/${PORTFOLIO_MEDIA_BUCKET}/${objectPath}?token=${encodeURIComponent(token)}`;
 
   const body = new FormData();
-  body.append("cacheControl", "3600");
+  body.append("cacheControl", "31536000");
   body.append("", file);
 
   return new Promise<void>((resolve, reject) => {

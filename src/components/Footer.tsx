@@ -23,10 +23,10 @@ export default function Footer({ data }: { data?: FooterSection | null }) {
   const linkClass = isDarkTextTheme
     ? "text-zinc-800 text-[15px] font-medium hover:text-black transition-colors"
     : "text-zinc-300 text-[15px] font-medium hover:text-white transition-colors";
-  const metaTitleClass = isDarkTextTheme ? "text-zinc-700" : "text-zinc-500";
+  const metaTitleClass = isDarkTextTheme ? "text-zinc-700" : "text-zinc-400";
   const legalClass = isDarkTextTheme
     ? "w-full flex justify-center items-center text-[11px] tracking-widest text-zinc-700 font-bold uppercase pt-8 border-t border-black/15 text-center"
-    : "w-full flex justify-center items-center text-[11px] tracking-widest text-zinc-500 font-bold uppercase pt-8 border-t border-white/10 text-center";
+    : "w-full flex justify-center items-center text-[11px] tracking-widest text-zinc-400 font-bold uppercase pt-8 border-t border-white/10 text-center";
   const inputClass = isDarkTextTheme
     ? "flex-grow bg-transparent text-zinc-900 rounded-none px-0 py-[18px] text-sm focus:outline-none transition-colors placeholder:text-zinc-600 font-medium"
     : "flex-grow bg-transparent text-white rounded-none px-0 py-[18px] text-sm focus:outline-none transition-colors placeholder:text-zinc-500 font-medium";
@@ -107,9 +107,9 @@ export default function Footer({ data }: { data?: FooterSection | null }) {
 
               {/* Explore Links */}
               <div className="flex flex-col">
-                <h4 className={`text-[11px] font-bold uppercase tracking-[0.2em] mb-8 ${metaTitleClass}`}>
+                <h3 className={`text-[11px] font-bold uppercase tracking-[0.2em] mb-8 ${metaTitleClass}`}>
                   Explore
-                </h4>
+                </h3>
                 <ul className="flex flex-col gap-5">
                   <li><a href="/" className={linkClass}>Home</a></li>
                   <li><a href="/#work" className={linkClass}>Projects</a></li>
@@ -121,9 +121,9 @@ export default function Footer({ data }: { data?: FooterSection | null }) {
 
               {/* Social Links */}
               <div className="flex flex-col">
-                <h4 className={`text-[11px] font-bold uppercase tracking-[0.2em] mb-8 ${metaTitleClass}`}>
+                <h3 className={`text-[11px] font-bold uppercase tracking-[0.2em] mb-8 ${metaTitleClass}`}>
                   Social
-                </h4>
+                </h3>
                 <ul className="flex flex-col gap-5">
                   <li><a href="https://x.com/talhafrompak" target="_blank" rel="noopener noreferrer" className={linkClass}>Twitter / X</a></li>
                   <li><a href="https://www.instagram.com/talhairfandev" target="_blank" rel="noopener noreferrer" className={linkClass}>Instagram</a></li>
@@ -134,9 +134,9 @@ export default function Footer({ data }: { data?: FooterSection | null }) {
 
               {/* Contact Links */}
               <div className="flex flex-col">
-                <h4 className={`text-[11px] font-bold uppercase tracking-[0.2em] mb-8 ${metaTitleClass}`}>
+                <h3 className={`text-[11px] font-bold uppercase tracking-[0.2em] mb-8 ${metaTitleClass}`}>
                   Contact Us
-                </h4>
+                </h3>
                 <div className="flex flex-col gap-5">
                   {email ? (
                     isValidEmail(email) ? (

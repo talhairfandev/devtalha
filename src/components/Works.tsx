@@ -467,7 +467,7 @@ export default function Works({
           </div>
 
           {/* Mobile Swipe Hint */}
-          <div className="flex md:hidden items-center gap-2 text-muted-foreground/80 text-[10px] font-mono font-bold uppercase tracking-widest">
+          <div className="flex md:hidden items-center gap-2 text-muted-foreground text-[10px] font-mono font-bold uppercase tracking-widest">
             <span>SWIPE TO EXPLORE</span>
             <motion.span
               animate={{ x: [0, 4, 0] }}

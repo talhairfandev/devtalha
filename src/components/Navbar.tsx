@@ -153,7 +153,7 @@ export default function Navbar() {
               <button
                 onClick={toggleTheme}
                 className="text-[14px] font-bold uppercase tracking-normal transition-opacity whitespace-nowrap cursor-pointer"
-                aria-label="Toggle Theme"
+                aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
               >
                 <RollText>{theme === "light" ? "DARK" : "LIGHT"}</RollText>
               </button>
@@ -166,12 +166,13 @@ export default function Navbar() {
           <button
             onClick={toggleTheme}
             className="text-white px-3 py-2 text-[10px] font-bold tracking-widest flex items-center gap-2 cursor-pointer"
-            aria-label="Toggle Theme"
+            aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
           >
             {theme === "light" ? "DARK" : "LIGHT"}
           </button>
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
+            aria-expanded={isMenuOpen}
             className="text-white px-5 py-2 text-[10px] font-bold tracking-widest flex items-center gap-2 cursor-pointer"
           >
             {isMenuOpen ? <X size={14} /> : <Menu size={14} />}
