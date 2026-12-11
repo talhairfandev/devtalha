@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
+import ParallaxMedia from "@/components/ui/ParallaxMedia";
 import { motion } from "framer-motion";
 
 type ProjectItem = {
@@ -90,14 +91,16 @@ export default function ProjectsClient({ worksData, heading }: ProjectsClientPro
               >
                 {/* Premium Image Container */}
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-card rounded-xl border border-foreground/10 shadow-md sm:shadow-lg mb-4 sm:mb-6">
-                  <Image
-                    src={work.imageUrl}
-                    alt={work.title}
-                    fill
-                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    quality={85}
-                  />
+                  <ParallaxMedia>
+                    <Image
+                      src={work.imageUrl}
+                      alt={work.title}
+                      fill
+                      className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      quality={85}
+                    />
+                  </ParallaxMedia>
                   {/* Soft Hover Tint overlay */}
                   <div className="absolute inset-0 bg-black/15 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
                 </div>

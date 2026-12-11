@@ -22,6 +22,7 @@ import {
 } from "framer-motion";
 
 import MediaRenderer from "@/components/ui/MediaRenderer";
+import ParallaxMedia from "@/components/ui/ParallaxMedia";
 import type { WorksItem } from "@/types/content";
 import { sanitizeExternalHttpUrl } from "@/lib/security";
 
@@ -268,16 +269,18 @@ export default function ProjectDetailClient({ project, nextProject }: ProjectDet
                 }`}
               >
                 <div className={`relative w-full ${isHero ? "aspect-[16/9] md:aspect-[21/9]" : "aspect-[16/10] sm:aspect-[16/9]"}`}>
-                  <MediaRenderer
-                    src={img}
-                    alt={`${project.title} showcase exhibit ${idx + 1}`}
-                    fill
-                    priority={isHero}
-                    quality={90}
-                    sizes="(max-width: 1280px) 100vw, 1280px"
-                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.01]"
-                    videoClassName="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.01]"
-                  />
+                  <ParallaxMedia amount={6}>
+                    <MediaRenderer
+                      src={img}
+                      alt={`${project.title} showcase exhibit ${idx + 1}`}
+                      fill
+                      priority={isHero}
+                      quality={90}
+                      sizes="(max-width: 1280px) 100vw, 1280px"
+                      className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.01]"
+                      videoClassName="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.01]"
+                    />
+                  </ParallaxMedia>
                 </div>
 
                 {/* Hover Expand Overlay */}

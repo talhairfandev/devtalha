@@ -1,33 +1,39 @@
 "use client";
 
 import React, { useRef } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import Image from 'next/image';
 import { motion, useInView, useScroll, useTransform, useReducedMotion } from 'framer-motion';
 import type { ProcessMetaSection, ProcessStepItem } from "@/types/content";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { BASE_REVEAL, PREMIUM_EASE, REVEAL_VIEWPORT } from "@/lib/motion";
-
-interface ProcessStep {
-  id: string;
-  number: string;
-  title: string;
-  description: string;
-}
-
 import { RollText } from "./ui/RollText";
+import ParallaxMedia from "@/components/ui/ParallaxMedia";
+
+const PROCESS_ARTWORKS = [
+  "/process/step-1.png",
+  "/process/step-2.png",
+  "/process/step-3.png",
+  "/process/step-4.png",
+] as const;
+
+
+function formatStepBadge(rawNumber: string, fallbackIndex: number): string {
+  const digits = rawNumber.replace(/\D/g, "");
+  return (digits || String(fallbackIndex + 1)).padStart(2, "0");
+}
 
 // Card animation variants
 const cardVariants = {
-  hidden: { opacity: 0, y: 60 },
+  hidden: { opacity: 0, y: 50 },
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
     transition: {
-      delay: i * 0.12,
+      delay: i * 0.1,
       duration: BASE_REVEAL.duration,
       ease: PREMIUM_EASE,
-    }
-  })
+    },
+  }),
 };
 
 export default function Process({ data, meta }: { data?: ProcessStepItem[] | null; meta?: ProcessMetaSection | null }) {
@@ -37,18 +43,18 @@ export default function Process({ data, meta }: { data?: ProcessStepItem[] | nul
   const label = meta?.label?.trim() || '[ OUR PROCESS ]';
   const steps = data && data.length > 0
     ? data.map((s) => ({
-        id: s.id,
-        number: s.number,
-        title: s.title,
-        description: s.description,
-      }))
+      id: s.id,
+      number: s.number,
+      title: s.title,
+      description: s.description,
+    }))
     : [];
 
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, REVEAL_VIEWPORT);
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ["start end", "end start"]
+    offset: ["start end", "end start"],
   });
 
   const backgroundX = useTransform(
@@ -58,16 +64,20 @@ export default function Process({ data, meta }: { data?: ProcessStepItem[] | nul
   );
 
   return (
-    <section id="process" className="dark:section-dark bg-background text-foreground pt-12 md:pt-16 pb-24 md:pb-32 relative overflow-hidden section-shell" ref={sectionRef}>
-      {/* Animated background gradient */}
-      <motion.div 
-        className="absolute top-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-white/[0.02] blur-3xl pointer-events-none"
+    <section
+      id="process"
+      className="dark:section-dark bg-background text-foreground pt-12 md:pt-16 pb-24 md:pb-32 relative overflow-hidden section-shell"
+      ref={sectionRef}
+    >
+      {/* Animated background ambient glow */}
+      <motion.div
+        className="absolute top-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-zinc-900/[0.03] dark:bg-white/[0.02] blur-3xl pointer-events-none"
         style={{ x: backgroundX }}
       />
-      
+
       <div className="container mx-auto px-6 md:px-8 max-w-7xl relative z-10">
-        <motion.div 
-          className="mb-12"
+        <motion.div
+          className="mb-10 md:mb-12"
           initial={{ opacity: 0, y: 20 }}
           animate={isInView ? { opacity: 1, y: 0 } : {}}
           transition={BASE_REVEAL}
@@ -76,81 +86,80 @@ export default function Process({ data, meta }: { data?: ProcessStepItem[] | nul
             {label}
           </span>
         </motion.div>
-        
-        <motion.div 
-          className="grid grid-cols-2 lg:grid-cols-4 border border-zinc-200 dark:border-white/15"
+
+        <motion.div
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 md:gap-4"
           initial={{ opacity: 0 }}
           animate={isInView ? { opacity: 1 } : {}}
-          transition={{ ...BASE_REVEAL, delay: 0.15 }}
+          transition={{ ...BASE_REVEAL, delay: 0.12 }}
         >
-          {steps.map((step, idx) => (
-            <motion.div 
-              key={step.id} 
-              custom={idx}
-              variants={cardVariants}
-              initial="hidden"
-              animate={isInView ? "visible" : "hidden"}
-              whileTap={{ scale: 0.97 }}
-              className={`flex flex-col justify-between p-5 sm:p-8 md:p-10 min-h-[220px] sm:min-h-[300px] lg:min-h-[450px] bg-background group/roll cursor-default border-zinc-200 dark:border-white/15 relative overflow-hidden ${
-                idx % 2 === 0 ? "border-r" : "border-r-0"
-              } ${
-                idx < 2 ? "border-b" : "border-b-0"
-              } ${
-                idx !== 3 ? "lg:border-r" : "lg:border-r-0"
-              } lg:border-b-0 ${
-                allowHover ? "hover:bg-card transition-colors duration-300" : ""
-              }`}
-            >
-              {/* Hover line accent */}
-              <motion.div
-                className="absolute top-0 left-0 w-full h-[2px] bg-foreground origin-left"
-                initial={{ scaleX: 0 }}
-                whileHover={allowHover ? { scaleX: 1 } : undefined}
-                transition={allowHover ? { duration: 0.4, ease: PREMIUM_EASE } : undefined}
-              />
-              
-              {/* Card Top */}
-              <div className="flex justify-between items-start">
-                <motion.span 
-                  className="text-xs font-bold tracking-[0.2em] text-foreground group-hover/roll:text-foreground transition-colors duration-500"
-                  whileHover={allowHover ? { x: 5 } : undefined}
-                >
-                  <RollText>{step.number}</RollText>
-                </motion.span>
-                <motion.span 
-                  className="text-foreground group-hover/roll:text-foreground transition-all duration-500"
-                  whileHover={allowHover ? {
-                    x: 5,
-                    y: -5,
-                    scale: 1.2
-                  } : undefined}
-                  transition={allowHover ? { type: "spring", stiffness: 260, damping: 22 } : undefined}
-                >
-                  <ArrowUpRight size={18} strokeWidth={1} />
-                </motion.span>
-              </div>
-              
-              {/* Card Bottom */}
-              <div className="mt-auto">
-                <motion.h3 
-                  className="text-lg sm:text-2xl lg:text-3xl tracking-tight mb-2 sm:mb-5 font-medium"
-                  whileHover={allowHover ? { x: 10 } : undefined}
-                  transition={allowHover ? { duration: 0.3, ease: PREMIUM_EASE } : undefined}
-                >
-                  <RollText>{step.title}</RollText>
-                </motion.h3>
-                <motion.p 
-                  className="text-[12px] sm:text-[14px] md:text-[15px] text-foreground leading-relaxed sm:leading-[1.7] group-hover/roll:text-foreground transition-colors duration-500 font-medium"
-                  initial={{ opacity: 1 }}
-                  whileHover={allowHover ? { opacity: 1 } : undefined}
-                >
-                  {step.description}
-                </motion.p>
-              </div>
-            </motion.div>
-          ))}
+          {steps.map((step, idx) => {
+            const artSrc = PROCESS_ARTWORKS[idx % PROCESS_ARTWORKS.length];
+            const badgeNumber = formatStepBadge(step.number, idx);
+            const stepTotal = String(steps.length).padStart(2, "0");
+
+            return (
+              <motion.article
+                key={step.id}
+                custom={idx}
+                variants={cardVariants}
+                initial="hidden"
+                animate={isInView ? "visible" : "hidden"}
+                whileTap={{ scale: 0.985 }}
+                className={`group/card relative flex flex-col justify-between overflow-hidden rounded-xl md:rounded-2xl min-h-[440px] sm:min-h-[500px] lg:min-h-[540px] border border-zinc-900/[0.07] dark:border-white/[0.07] bg-zinc-200/75 dark:bg-[#0c0c0e] shadow-[0_16px_40px_rgba(0,0,0,0.06)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.6)] cursor-default ${allowHover
+                  ? "transition-all duration-500 hover:-translate-y-1 hover:bg-zinc-200/90 hover:border-zinc-900/15 dark:hover:bg-[#0c0c0e] dark:hover:border-white/[0.16]"
+                  : ""
+                  }`}
+              >
+                {/* Upper Content Block */}
+                <div className="relative z-10 p-6 sm:p-7 flex flex-col">
+                  {/* Top Row: Step Title + Step Number */}
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="text-[15px] sm:text-base font-medium leading-snug text-zinc-600 dark:text-white/70 tracking-tight">
+                      <RollText>{step.title}</RollText>
+                    </h3>
+                    <span className="shrink-0 inline-flex items-baseline gap-1 rounded-full border border-zinc-900/10 dark:border-white/[0.12] px-2.5 py-1 font-mono text-[11px] sm:text-xs font-medium tracking-[0.12em] tabular-nums text-zinc-900 dark:text-white">
+                      <span className="sr-only">Step </span>
+                      {badgeNumber}
+                      <span className="text-zinc-500 dark:text-white/40">
+                        <span aria-hidden="true">/</span>
+                        <span className="sr-only"> of </span>
+                        {stepTotal}
+                      </span>
+                    </span>
+                  </div>
+
+                  {/* Description Statement */}
+                  <p className="mt-5 sm:mt-6 text-[1.2rem] sm:text-[1.3rem] lg:text-[1.1rem] xl:text-[1.4rem] font-medium leading-[1.25] tracking-tight text-zinc-900 dark:text-white">
+                    {step.description}
+                  </p>
+                </div>
+
+                {/* Bottom 3D Abstract Art Sculpture */}
+                <div className="pointer-events-none relative z-10 mt-auto w-full h-[250px] sm:h-[280px] lg:h-[290px] xl:h-[310px]">
+                  {/* Rises into place as the card scrolls up; the card clips the overflow. */}
+                  <ParallaxMedia range={[12, 0]} clip={false}>
+                    <Image
+                      src={artSrc}
+                      alt={`${step.title} 3D abstract illustration`}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      quality={90}
+                      className={`object-contain object-bottom origin-bottom scale-[1.32] select-none ${allowHover
+                        ? "transition-transform duration-700 ease-out group-hover/card:scale-[1.38]"
+                        : ""
+                        }`}
+                    />
+                  </ParallaxMedia>
+                </div>
+              </motion.article>
+            );
+          })}
+
           {steps.length === 0 ? (
-            <div className="col-span-full p-8 text-sm text-muted-foreground">No process steps added yet.</div>
+            <div className="col-span-full rounded-xl border border-zinc-200 dark:border-white/15 p-8 text-sm text-muted-foreground">
+              No process steps added yet.
+            </div>
           ) : null}
         </motion.div>
       </div>

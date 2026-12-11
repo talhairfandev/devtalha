@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useScroll, useTransform, useMotionValue, useSpring, useVelocity, useAnimationFrame } from "framer-motion";
+import { motion, useScroll, useTransform, useMotionValue, useSpring, useVelocity, useAnimationFrame, useInView } from "framer-motion";
 import { useState, useRef, useEffect } from "react";
 import { getImageProps } from "next/image";
 import MediaRenderer from "@/components/ui/MediaRenderer";
@@ -24,8 +24,13 @@ export default function Hero({ data }: { data?: HeroSection | null }) {
   const hasMobileImage = !isVideo && !!mobileBgImage && mobileBgImage !== desktopBgImage;
   const nameLabel = data?.name_label?.trim() ?? '';
   const heroImageBase = { alt: "", fill: true, sizes: "100vw", priority: true, fetchPriority: "high" as const, className: "object-cover animate-none" };
-  const heroDesktopSrcSet = hasMobileImage
-    ? getImageProps({ ...heroImageBase, src: desktopBgImage, quality: 85 }).props.srcSet
+  // With image optimization off (dev uses `unoptimized`), getImageProps returns
+  // only `src`, no `srcSet`; fall back to it or the desktop <source> renders empty.
+  const heroDesktopProps = hasMobileImage
+    ? getImageProps({ ...heroImageBase, src: desktopBgImage, quality: 85 }).props
+    : null;
+  const heroDesktopSrcSet = heroDesktopProps
+    ? heroDesktopProps.srcSet ?? heroDesktopProps.src
     : undefined;
   const heroMobileImgProps = hasMobileImage
     ? getImageProps({ ...heroImageBase, src: mobileBgImage, quality: 80 }).props
@@ -101,8 +106,13 @@ export default function Hero({ data }: { data?: HeroSection | null }) {
 
   const baseSpeed = -0.55; // Very slow and elegant at static
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  // The marquee runs every frame; stop it once the hero has scrolled away so it
+  // does not compete with scroll-driven sections further down the page.
+  const heroInView = useInView(containerRef, { margin: "200px 0px" });
+
   useAnimationFrame((time, delta) => {
-    if (!shouldAnimate) return;
+    if (!shouldAnimate || !heroInView) return;
 
     let moveBy = baseSpeed * (delta / 1000);
 
@@ -134,7 +144,6 @@ export default function Hero({ data }: { data?: HeroSection | null }) {
     mouseY.set(0);
   };
 
-  const containerRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start start", "end start"]

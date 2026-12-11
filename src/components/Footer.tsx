@@ -3,6 +3,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import MediaRenderer from "@/components/ui/MediaRenderer";
+import ParallaxMedia from "@/components/ui/ParallaxMedia";
 import CurvedLoop from "@/components/ui/CurvedLoop";
 import type { FooterSection } from "@/types/content";
 import { isValidEmail } from "@/lib/security";
@@ -53,16 +54,18 @@ export default function Footer({ data }: { data?: FooterSection | null }) {
       <div className="relative w-full bg-[#000000] overflow-hidden pt-24 pb-12">
         {hasBackgroundImage ? (
           <>
-            <MediaRenderer
-              src={footerBackgroundImage}
-              alt="Footer background"
-              fill
-              priority={false}
-              quality={80}
-              sizes="100vw"
-              className="object-cover"
-              videoClassName="absolute inset-0 h-full w-full object-cover"
-            />
+            <ParallaxMedia amount={10}>
+              <MediaRenderer
+                src={footerBackgroundImage}
+                alt="Footer background"
+                fill
+                priority={false}
+                quality={80}
+                sizes="100vw"
+                className="object-cover"
+                videoClassName="absolute inset-0 h-full w-full object-cover"
+              />
+            </ParallaxMedia>
             <div className={`absolute inset-0 ${isDarkTextTheme ? "bg-white/35" : "bg-black/45"}`} />
             <div className={`absolute inset-0 ${isDarkTextTheme ? "bg-gradient-to-b from-white/10 via-white/25 to-white/50" : "bg-gradient-to-b from-black/15 via-black/35 to-black/65"}`} />
           </>

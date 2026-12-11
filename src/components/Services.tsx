@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Plus, Minus, ArrowRight } from 'lucide-react';
 import MediaRenderer from "@/components/ui/MediaRenderer";
+import ParallaxMedia from "@/components/ui/ParallaxMedia";
 import { motion, AnimatePresence, useInView, useScroll, useTransform, useReducedMotion } from 'framer-motion';
 import { LiquidButton } from "./ui/LiquidButton";
 import BlockRevealText from "./BlockRevealText";
@@ -272,15 +273,17 @@ export default function Services({ data, meta }: { data?: ServicesItem[] | null;
                   transition={{ duration: 1, ease: PREMIUM_EASE }}
                   className="w-full h-full"
                 >
-                  <MediaRenderer
-                    src={profileImageUrl}
-                    alt="Representative Profile"
-                    fill
-                    className="object-cover group-hover/profile:scale-[1.02] transition-all duration-700 ease-out"
-                    videoClassName="absolute inset-0 h-full w-full object-cover group-hover/profile:scale-[1.02] transition-all duration-700 ease-out"
-                    sizes="(max-width: 1024px) 100vw, 25vw"
-                    quality={90}
-                  />
+                  <ParallaxMedia>
+                    <MediaRenderer
+                      src={profileImageUrl}
+                      alt="Representative Profile"
+                      fill
+                      className="object-cover group-hover/profile:scale-[1.02] transition-all duration-700 ease-out"
+                      videoClassName="absolute inset-0 h-full w-full object-cover group-hover/profile:scale-[1.02] transition-all duration-700 ease-out"
+                      sizes="(max-width: 1024px) 100vw, 25vw"
+                      quality={90}
+                    />
+                  </ParallaxMedia>
                 </motion.div>
               </motion.div>
             ) : null}
@@ -414,15 +417,17 @@ export default function Services({ data, meta }: { data?: ServicesItem[] | null;
                                     transition={allowHover ? { duration: 0.4, ease: PREMIUM_EASE } : undefined}
                                     className="relative w-full h-full"
                                   >
-                                    <MediaRenderer
-                                      src={img}
-                                      alt={`${service.title} detail ${imgIdx + 1}`}
-                                      fill
-                                      className="object-cover transition-transform duration-300"
-                                      videoClassName="absolute inset-0 h-full w-full object-cover transition-transform duration-300"
-                                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 33vw, 20vw"
-                                      quality={80}
-                                    />
+                                    <ParallaxMedia amount={6}>
+                                      <MediaRenderer
+                                        src={img}
+                                        alt={`${service.title} detail ${imgIdx + 1}`}
+                                        fill
+                                        className="object-cover transition-transform duration-300"
+                                        videoClassName="absolute inset-0 h-full w-full object-cover transition-transform duration-300"
+                                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 33vw, 20vw"
+                                        quality={80}
+                                      />
+                                    </ParallaxMedia>
                                   </motion.div>
                                 </motion.div>
                               ))}

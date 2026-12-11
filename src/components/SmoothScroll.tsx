@@ -10,6 +10,16 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
 }
 
+/**
+ * Sections mount in separate chunks, so ScrollTriggers are not created in page
+ * order. Sorting by start position first makes triggers below a pinned section
+ * (Works) include the pin's extra scroll distance.
+ */
+function refreshScrollTriggers() {
+  ScrollTrigger.sort();
+  ScrollTrigger.refresh();
+}
+
 export default function SmoothScroll({ children }: { children: React.ReactNode }) {
   const lenisRef = useRef<Lenis | null>(null);
   const pathname = usePathname();
@@ -92,7 +102,27 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     };
   }, []);
 
-  // 3. Reset scroll position to top (0, 0) immediately whenever pathname changes
+  // 3. Keep ScrollTrigger positions current when the page height changes after
+  // first measure (content-visibility sections rendering, accordions, images).
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof ResizeObserver === "undefined") return;
+    let timer = 0;
+    let lastHeight = document.documentElement.scrollHeight;
+    const observer = new ResizeObserver(() => {
+      const height = document.documentElement.scrollHeight;
+      if (Math.abs(height - lastHeight) < 2) return;
+      lastHeight = height;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refreshScrollTriggers, 200);
+    });
+    observer.observe(document.body);
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, []);
+
+  // 4. Reset scroll position to top (0, 0) immediately whenever pathname changes
   useEffect(() => {
     if (typeof window === "undefined") return;
 
@@ -105,9 +135,7 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     }
 
     // Refresh GSAP ScrollTrigger bounds for the new page layout
-    const timer = setTimeout(() => {
-      ScrollTrigger.refresh();
-    }, 100);
+    const timer = setTimeout(refreshScrollTriggers, 100);
 
     return () => clearTimeout(timer);
   }, [pathname]);

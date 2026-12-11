@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import MediaRenderer from "@/components/ui/MediaRenderer";
+import ParallaxMedia from "@/components/ui/ParallaxMedia";
 import React, { useLayoutEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { LiquidButton } from "./ui/LiquidButton";
@@ -47,11 +48,10 @@ function GalleryPanel({
     <article
       data-panel
       data-index={index}
-      className="gsap-works-panel group relative shrink-0 h-[64vh] w-[80vw] sm:w-[60vw] lg:w-[44vw] xl:w-[38vw] [perspective:1400px]"
+      className="gsap-works-panel group relative shrink-0 h-[64vh] w-[80vw] sm:w-[60vw] lg:w-[44vw] xl:w-[38vw]"
     >
       <div
-        data-panel-inner
-        className="relative h-full w-full rounded-3xl overflow-hidden bg-neutral-950 border border-white/10 cursor-pointer shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)] [transform-style:preserve-3d] will-change-transform"
+        className="relative h-full w-full rounded-3xl overflow-hidden bg-neutral-950 border border-white/10 cursor-pointer shadow-[0_30px_60px_-30px_rgba(0,0,0,0.8)]"
       >
         <Link
           href={`/projects/${work.id}`}
@@ -88,7 +88,7 @@ function GalleryPanel({
           {/* Top meta bar */}
           {work.client ? (
             <div className="relative z-10 flex items-center justify-end p-7 sm:p-9">
-              <span className="text-white/60 font-mono text-[10px] sm:text-xs font-medium tracking-[0.25em] uppercase bg-white/5 backdrop-blur-md px-3 py-1 rounded-full border border-white/10">
+              <span className="text-white/60 font-mono text-[10px] sm:text-xs font-medium tracking-[0.25em] uppercase bg-black/40 px-3 py-1 rounded-full border border-white/10">
                 {work.client}
               </span>
             </div>
@@ -96,13 +96,15 @@ function GalleryPanel({
 
           {/* Bottom info */}
           <div className="absolute bottom-0 left-0 right-0 z-10 flex items-end justify-between gap-4 p-7 sm:p-9">
-            <div className="overflow-hidden">
+            {/* Mask for the title reveal. Bottom padding (cancelled by the negative margin)
+                leaves room for descenders like "g" and "p" so they are not clipped. */}
+            <div className="overflow-hidden pb-3 -mb-3">
               <span className="block text-white/50 font-mono text-[9px] font-bold uppercase tracking-[0.3em] mb-2">
                 Project
               </span>
               <h3
                 data-panel-title
-                className="text-white text-3xl sm:text-4xl lg:text-5xl font-medium tracking-tight leading-[0.95]"
+                className="text-white text-3xl sm:text-4xl lg:text-5xl font-medium tracking-tight leading-[1.05]"
               >
                 {work.title}
               </h3>
@@ -112,7 +114,7 @@ function GalleryPanel({
               <span className="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-[0.25em] text-white/70 group-hover:text-white transition-colors">
                 View
               </span>
-              <div className="w-12 h-12 rounded-full border border-white/20 bg-black/30 backdrop-blur-md flex items-center justify-center text-white group-hover:border-white group-hover:bg-white group-hover:text-black transition-all duration-300">
+              <div className="w-12 h-12 rounded-full border border-white/20 bg-black/40 flex items-center justify-center text-white group-hover:border-white group-hover:bg-white group-hover:text-black transition-all duration-300">
                 <span className="text-sm font-mono group-hover:translate-x-0.5 transition-transform">
                   →
                 </span>
@@ -144,21 +146,23 @@ function MobileProjectCard({
         aria-label={`Open ${work.title} project details`}
       >
         <div className="absolute -m-6 inset-0 w-[calc(100%+3rem)] h-[calc(100%+3rem)] overflow-hidden bg-muted">
-          <MediaRenderer
-            src={work.imageUrl}
-            alt={work.title}
-            fill
-            sizes="(max-width: 640px) 85vw, 380px"
-            quality={80}
-            className="object-cover"
-            videoClassName="absolute inset-0 h-full w-full object-cover"
-          />
+          <ParallaxMedia>
+            <MediaRenderer
+              src={work.imageUrl}
+              alt={work.title}
+              fill
+              sizes="(max-width: 640px) 85vw, 380px"
+              quality={80}
+              className="object-cover"
+              videoClassName="absolute inset-0 h-full w-full object-cover"
+            />
+          </ParallaxMedia>
           <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20 pointer-events-none" />
         </div>
 
         {work.client ? (
           <div className="relative z-10 flex items-center justify-end">
-            <span className="text-white/80 font-mono text-[10px] font-medium tracking-widest uppercase bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10 truncate max-w-[140px]">
+            <span className="text-white/80 font-mono text-[10px] font-medium tracking-widest uppercase bg-black/50 px-2.5 py-1 rounded-full border border-white/10 truncate max-w-[140px]">
               {work.client}
             </span>
           </div>
@@ -173,7 +177,7 @@ function MobileProjectCard({
               {work.title}
             </h3>
           </div>
-          <div className="w-9 h-9 rounded-full border border-white/30 bg-black/50 backdrop-blur-md flex items-center justify-center text-white shrink-0">
+          <div className="w-9 h-9 rounded-full border border-white/30 bg-black/50 flex items-center justify-center text-white shrink-0">
             <span className="text-xs font-mono font-bold">→</span>
           </div>
         </div>
@@ -242,13 +246,6 @@ export default function Works({
 
           const getScrollDistance = () => track.scrollWidth - window.innerWidth;
 
-          // Velocity-driven skew for a kinetic, "premium" feel.
-          const skewSetter = gsap.quickTo(track, "skewX", {
-            duration: 0.4,
-            ease: "power3.out",
-          });
-          const proxy = { skew: 0 };
-
           const horizontal = gsap.to(track, {
             x: () => -getScrollDistance(),
             ease: "none",
@@ -256,35 +253,23 @@ export default function Works({
               trigger: pin,
               start: "top top",
               end: () => `+=${getScrollDistance()}`,
-              scrub: 1,
+              // Lenis already smooths the wheel; `true` follows it 1:1 instead of
+              // adding a second layer of catch-up delay on top.
+              scrub: true,
               pin: true,
               anticipatePin: 1,
               invalidateOnRefresh: true,
               onUpdate: (self) => {
-                // Progress bar
                 if (progressRef.current) {
                   gsap.set(progressRef.current, { scaleX: self.progress });
-                }
-                // Skew from scroll velocity
-                const v = gsap.utils.clamp(-12, 12, self.getVelocity() / -260);
-                if (Math.abs(v) > Math.abs(proxy.skew)) {
-                  proxy.skew = v;
-                  skewSetter(v);
-                  gsap.to(proxy, {
-                    skew: 0,
-                    duration: 0.6,
-                    ease: "power3.out",
-                    overwrite: true,
-                    onUpdate: () => skewSetter(proxy.skew),
-                  });
                 }
               },
             },
           });
 
-          // Per-panel: 3D depth, media parallax, title reveal.
+          // Per-panel: media drift inside the frame + title reveal. Transform-only,
+          // so the track stays a single GPU layer that never needs repainting.
           panels.forEach((panel) => {
-            const inner = panel.querySelector<HTMLElement>("[data-panel-inner]");
             const media = panel.querySelector<HTMLElement>("[data-panel-media]");
             const title = panel.querySelector<HTMLElement>("[data-panel-title]");
 
@@ -300,44 +285,6 @@ export default function Works({
                     trigger: panel,
                     containerAnimation: horizontal,
                     start: "left right",
-                    end: "right left",
-                    scrub: true,
-                  },
-                }
-              );
-            }
-
-            // 3D carousel rotation: panels rotate in from the sides toward flat at center.
-            if (inner) {
-              gsap.fromTo(
-                inner,
-                { rotationY: 14, z: -140, scale: 0.9, autoAlpha: 0.5 },
-                {
-                  rotationY: 0,
-                  z: 0,
-                  scale: 1,
-                  autoAlpha: 1,
-                  ease: "power2.out",
-                  scrollTrigger: {
-                    trigger: panel,
-                    containerAnimation: horizontal,
-                    start: "left 92%",
-                    end: "center 52%",
-                    scrub: true,
-                  },
-                }
-              );
-              // Exit rotation to the other side after passing center.
-              gsap.fromTo(
-                inner,
-                { rotationY: 0 },
-                {
-                  rotationY: -14,
-                  ease: "power2.in",
-                  scrollTrigger: {
-                    trigger: panel,
-                    containerAnimation: horizontal,
-                    start: "center 48%",
                     end: "right left",
                     scrub: true,
                   },
@@ -412,7 +359,10 @@ export default function Works({
       );
     }, sectionRef);
 
-    const refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 300);
+    const refreshTimer = window.setTimeout(() => {
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    }, 300);
 
     return () => {
       window.clearTimeout(refreshTimer);
@@ -523,7 +473,7 @@ export default function Works({
             {showViewAll && (
               <div
                 data-panel
-                className="shrink-0 h-[64vh] w-[70vw] sm:w-[50vw] lg:w-[34vw] rounded-3xl border border-white/10 bg-neutral-950/60 backdrop-blur-sm flex flex-col items-center justify-center text-center px-8"
+                className="shrink-0 h-[64vh] w-[70vw] sm:w-[50vw] lg:w-[34vw] rounded-3xl border border-white/10 bg-neutral-950 flex flex-col items-center justify-center text-center px-8"
               >
                 <span className="text-[10px] font-bold tracking-[0.3em] uppercase text-muted-foreground mb-4 block">
                   MORE EXPERIMENTS & WORKS
