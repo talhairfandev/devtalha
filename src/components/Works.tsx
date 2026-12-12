@@ -1,29 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  useTransform,
+} from "framer-motion";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import MediaRenderer from "@/components/ui/MediaRenderer";
 import ParallaxMedia from "@/components/ui/ParallaxMedia";
-import React, { useLayoutEffect, useRef } from "react";
-import { motion } from "framer-motion";
-import { LiquidButton } from "./ui/LiquidButton";
 import BlurText from "./BlurText";
 import type { WorksItem } from "@/types/content";
-import { BASE_REVEAL, REVEAL_VIEWPORT } from "@/lib/motion";
-import { useMagnetic } from "@/hooks/useMagnetic";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger);
-}
-
-type WorkCardData = {
-  id: string;
-  title: string;
-  client: string;
-  imageUrl: string;
-  hoverImageUrl: string;
-};
 
 type WorksProps = {
   data?: WorksItem[] | null;
@@ -34,154 +25,214 @@ type WorksProps = {
   showViewAll?: boolean;
 };
 
-// ---------------------------------------------------------------------------
-// Desktop: horizontal-pinned premium gallery panel
-// ---------------------------------------------------------------------------
-function GalleryPanel({
-  work,
-  index,
-}: {
-  work: WorkCardData;
-  index: number;
-}) {
-  return (
-    <article
-      data-panel
-      data-index={index}
-      className="gsap-works-panel group relative shrink-0 h-[64vh] w-[80vw] sm:w-[60vw] lg:w-[44vw] xl:w-[38vw]"
-    >
-      <div
-        className="relative h-full w-full rounded-3xl overflow-hidden bg-neutral-950 border border-white/10 cursor-pointer shadow-[0_30px_60px_-30px_rgba(0,0,0,0.8)]"
-      >
-        <Link
-          href={`/projects/${work.id}`}
-          className="block w-full h-full relative"
-          data-cursor="view"
-          aria-label={`Open ${work.title} project details`}
-        >
-          {/* Media with its own parallax layer */}
-          <div className="absolute inset-0 overflow-hidden bg-muted">
-            <div data-panel-media className="absolute inset-0 scale-[1.22] will-change-transform">
-              <MediaRenderer
-                src={work.imageUrl}
-                alt={work.title}
-                fill
-                priority={false}
-                className="object-cover transition-transform duration-[1000ms] ease-out group-hover:scale-[1.05]"
-                videoClassName="absolute inset-0 h-full w-full object-cover transition-transform duration-[1000ms] ease-out group-hover:scale-[1.05]"
-                sizes="(max-width: 1024px) 60vw, 38vw"
-                quality={85}
-              />
-            </div>
-            {/* Gradient scrims */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/35 pointer-events-none" />
-            {/* Animated sheen sweep on hover */}
-            <div className="absolute -inset-x-full inset-y-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-[200%] transition-all duration-[1100ms] ease-out bg-gradient-to-r from-transparent via-white/15 to-transparent pointer-events-none" />
-          </div>
+type ShowcaseProject = {
+  id: string;
+  title: string;
+  type: string;
+  location: string;
+  image: string;
+  year: number | null;
+};
 
-          {/* Animated corner brackets */}
-          <span className="absolute top-5 left-5 w-6 h-6 border-t border-l border-white/40 group-hover:w-9 group-hover:h-9 group-hover:border-white transition-all duration-500 pointer-events-none" />
-          <span className="absolute top-5 right-5 w-6 h-6 border-t border-r border-white/40 group-hover:w-9 group-hover:h-9 group-hover:border-white transition-all duration-500 pointer-events-none" />
-          <span className="absolute bottom-5 left-5 w-6 h-6 border-b border-l border-white/40 group-hover:w-9 group-hover:h-9 group-hover:border-white transition-all duration-500 pointer-events-none" />
-          <span className="absolute bottom-5 right-5 w-6 h-6 border-b border-r border-white/40 group-hover:w-9 group-hover:h-9 group-hover:border-white transition-all duration-500 pointer-events-none" />
+const EASE = [0.22, 1, 0.36, 1] as const;
 
-          {/* Top meta bar */}
-          {work.client ? (
-            <div className="relative z-10 flex items-center justify-end p-7 sm:p-9">
-              <span className="text-white/60 font-mono text-[10px] sm:text-xs font-medium tracking-[0.25em] uppercase bg-black/40 px-3 py-1 rounded-full border border-white/10">
-                {work.client}
-              </span>
-            </div>
-          ) : null}
+const noop = () => () => {};
+/** False during server render and hydration, true afterwards, so the first client render matches the HTML. */
+const useHydrated = () => useSyncExternalStore(noop, () => true, () => false);
 
-          {/* Bottom info */}
-          <div className="absolute bottom-0 left-0 right-0 z-10 flex items-end justify-between gap-4 p-7 sm:p-9">
-            {/* Mask for the title reveal. Bottom padding (cancelled by the negative margin)
-                leaves room for descenders like "g" and "p" so they are not clipped. */}
-            <div className="overflow-hidden pb-3 -mb-3">
-              <span className="block text-white/50 font-mono text-[9px] font-bold uppercase tracking-[0.3em] mb-2">
-                Project
-              </span>
-              <h3
-                data-panel-title
-                className="text-white text-3xl sm:text-4xl lg:text-5xl font-medium tracking-tight leading-[1.05]"
-              >
-                {work.title}
-              </h3>
-            </div>
-
-            <div className="flex items-center gap-3 shrink-0">
-              <span className="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-[0.25em] text-white/70 group-hover:text-white transition-colors">
-                View
-              </span>
-              <div className="w-12 h-12 rounded-full border border-white/20 bg-black/40 flex items-center justify-center text-white group-hover:border-white group-hover:bg-white group-hover:text-black transition-all duration-300">
-                <span className="text-sm font-mono group-hover:translate-x-0.5 transition-transform">
-                  →
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Focus ring on hover */}
-          <div className="absolute inset-0 rounded-3xl ring-1 ring-inset ring-white/0 group-hover:ring-white/25 transition-all duration-500 pointer-events-none" />
-        </Link>
-      </div>
-    </article>
-  );
+/** "https://foo.vercel.app/" or "foo.vercel.app" -> "foo.vercel.app" */
+function toDomain(url: string | null | undefined) {
+  return (url ?? "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 }
 
-// ---------------------------------------------------------------------------
-// Mobile: touch-swipe card with GSAP entrance
-// ---------------------------------------------------------------------------
-function MobileProjectCard({
-  work,
-}: {
-  work: WorkCardData;
-}) {
+function toYear(date: string | null | undefined) {
+  if (!date) return null;
+  const year = new Date(date).getFullYear();
+  return Number.isFinite(year) ? year : null;
+}
+
+type Tile = "solo" | "wide" | "narrow";
+
+/**
+ * Repeating pattern of two wide tiles then three narrow ones. A final row that
+ * would leave an empty column is widened instead (two leftovers -> wide,
+ * one leftover -> full width).
+ */
+function tileFor(index: number, total: number): Tile {
+  if (total === 1) return "solo";
+  const groupStart = index - (index % 5);
+  if (index % 5 < 2) return groupStart + 1 < total ? "wide" : "solo";
+  const narrowCount = Math.min(3, total - groupStart - 2);
+  if (narrowCount === 3) return "narrow";
+  return narrowCount === 2 ? "wide" : "solo";
+}
+
+const TILE = {
+  solo: { col: "sm:col-span-2 lg:col-span-6", frame: "aspect-[4/5] sm:aspect-[21/9]" },
+  wide: { col: "lg:col-span-3", frame: "aspect-[4/5] sm:aspect-[16/10]" },
+  narrow: { col: "lg:col-span-2", frame: "aspect-[4/5]" },
+} as const;
+
+/*
+ * Project images are wide (~1.9:1) website screenshots shown with object-cover,
+ * so in a tall frame the rendered image is much wider than the frame itself.
+ * These `sizes` describe that rendered width so the browser fetches a file big
+ * enough to stay sharp (frame-width sizes made them blurry).
+ */
+const SIZES: Record<Tile, string> = {
+  solo: "(min-width: 640px) 100vw, 240vw",
+  wide: "(min-width: 1024px) 60vw, (min-width: 640px) 60vw, 240vw",
+  narrow: "(min-width: 1024px) 80vw, (min-width: 640px) 60vw, 240vw",
+};
+
+function ProjectHoverFrame({ project, tile }: { project: ShowcaseProject; tile: Tile }) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const prefersReduced = useReducedMotion();
+  const hydrated = useHydrated();
+  // Only honour the motion setting after hydration (the server cannot know it).
+  const reducedMotion = hydrated && !!prefersReduced;
+  const [active, setActive] = useState(false);
+
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const normalizedX = useMotionValue(0.5);
+  const normalizedY = useMotionValue(0.5);
+
+  const followX = useSpring(pointerX, { stiffness: 260, damping: 28, mass: 0.6 });
+  const followY = useSpring(pointerY, { stiffness: 260, damping: 28, mass: 0.6 });
+  const driftX = useSpring(normalizedX, { stiffness: 90, damping: 20, mass: 0.8 });
+  const driftY = useSpring(normalizedY, { stiffness: 90, damping: 20, mass: 0.8 });
+
+  const shiftX = useTransform(driftX, [0, 1], ["1.6%", "-1.6%"]);
+  const shiftY = useTransform(driftY, [0, 1], ["1.6%", "-1.6%"]);
+
+  const light = useMotionTemplate`radial-gradient(420px circle at ${followX}px ${followY}px, rgb(255 255 255 / 0.55), transparent 65%)`;
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame || reducedMotion) return;
+
+    const root = frame.closest("article") ?? frame;
+    let inside = false;
+
+    const updateActive = (next: boolean) => {
+      if (next === inside) return;
+      inside = next;
+      setActive(next);
+    };
+
+    const handleMove = (event: PointerEvent) => {
+      // Mouse only: touch devices keep the static card.
+      if (event.pointerType !== "mouse") return;
+
+      const rect = frame.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const within = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
+
+      // Start the pill under the cursor instead of springing in from the corner.
+      if (within && !inside) {
+        followX.jump(x);
+        followY.jump(y);
+      }
+
+      pointerX.set(x);
+      pointerY.set(y);
+
+      if (within) {
+        normalizedX.set(x / rect.width);
+        normalizedY.set(y / rect.height);
+      }
+
+      updateActive(within);
+    };
+
+    const handleLeave = () => {
+      updateActive(false);
+      normalizedX.set(0.5);
+      normalizedY.set(0.5);
+    };
+
+    root.addEventListener("pointermove", handleMove);
+    root.addEventListener("pointerleave", handleLeave);
+    return () => {
+      root.removeEventListener("pointermove", handleMove);
+      root.removeEventListener("pointerleave", handleLeave);
+    };
+  }, [reducedMotion, pointerX, pointerY, normalizedX, normalizedY, followX, followY]);
+
   return (
-    <div className="gsap-works-mobile-card snap-center w-[85vw] sm:w-[380px] shrink-0 h-[440px] rounded-2xl overflow-hidden bg-neutral-950 border border-white/15 relative flex flex-col justify-between p-6 group cursor-pointer shadow-lg">
-      <Link
-        href={`/projects/${work.id}`}
-        className="w-full h-full relative flex flex-col justify-between"
-        aria-label={`Open ${work.title} project details`}
+    <div ref={frameRef} data-cursor="none" className={`relative overflow-hidden rounded-md ${TILE[tile].frame}`}>
+      <motion.div
+        className="absolute inset-0 overflow-hidden bg-neutral-100 dark:bg-neutral-900"
+        initial={false}
+        animate={{ clipPath: active ? "inset(10px round 14px)" : "inset(0px round 0px)" }}
+        transition={{ duration: 0.9, ease: EASE }}
       >
-        <div className="absolute -m-6 inset-0 w-[calc(100%+3rem)] h-[calc(100%+3rem)] overflow-hidden bg-muted">
-          <ParallaxMedia>
-            <MediaRenderer
-              src={work.imageUrl}
-              alt={work.title}
-              fill
-              sizes="(max-width: 640px) 85vw, 380px"
-              quality={80}
-              className="object-cover"
-              videoClassName="absolute inset-0 h-full w-full object-cover"
-            />
-          </ParallaxMedia>
-          <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20 pointer-events-none" />
-        </div>
+        {/* Hover zoom + pointer drift. Scroll parallax runs on the layer inside. */}
+        <motion.div
+          className="absolute inset-0"
+          style={reducedMotion ? undefined : { x: shiftX, y: shiftY }}
+          initial={false}
+          animate={{ scale: active ? 1.08 : 1 }}
+          transition={{ duration: 1.4, ease: EASE }}
+        >
+          {project.image ? (
+            <ParallaxMedia strength={5}>
+              <MediaRenderer
+                src={project.image}
+                alt={project.title}
+                fill
+                sizes={SIZES[tile]}
+                quality={90}
+                className="object-cover"
+                videoClassName="absolute inset-0 h-full w-full object-cover"
+              />
+            </ParallaxMedia>
+          ) : (
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.12),transparent_55%),linear-gradient(135deg,#171717,#262626)]" />
+          )}
+        </motion.div>
 
-        {work.client ? (
-          <div className="relative z-10 flex items-center justify-end">
-            <span className="text-white/80 font-mono text-[10px] font-medium tracking-widest uppercase bg-black/50 px-2.5 py-1 rounded-full border border-white/10 truncate max-w-[140px]">
-              {work.client}
-            </span>
-          </div>
-        ) : null}
+        {/* Soft spotlight that follows the cursor */}
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 mix-blend-soft-light"
+          style={{ background: light }}
+          initial={false}
+          animate={{ opacity: active ? 1 : 0 }}
+          transition={{ duration: 0.6 }}
+        />
 
-        <div className="relative z-10 flex items-end justify-between gap-3">
-          <div>
-            <span className="text-white/60 font-mono text-[9px] font-bold uppercase tracking-widest block mb-1">
-              PROJECT
-            </span>
-            <h3 className="text-white text-2xl font-bold tracking-tight leading-tight">
-              {work.title}
-            </h3>
-          </div>
-          <div className="w-9 h-9 rounded-full border border-white/30 bg-black/50 flex items-center justify-center text-white shrink-0">
-            <span className="text-xs font-mono font-bold">→</span>
-          </div>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/25" />
+
+        {/* Decorative repeat of the caption title; hidden from screen readers. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center p-8">
+          <span
+            className={`max-w-[16ch] text-center text-3xl font-medium leading-none tracking-tight transition-[transform,opacity] duration-700 sm:text-4xl ${
+              project.image ? "text-white drop-shadow-[0_2px_20px_rgba(0,0,0,0.45)]" : "text-neutral-100"
+            }`}
+            style={{ transform: active ? "scale(0.96)" : "scale(1)", opacity: active ? 0 : 1 }}
+          >
+            {project.title}
+          </span>
         </div>
-      </Link>
+      </motion.div>
+
+      {/* "View" pill that follows the cursor */}
+      {!reducedMotion && (
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 z-10 -ml-11 -mt-11 flex size-22 items-center justify-center gap-1 rounded-full bg-white/90 text-sm font-medium text-black shadow-[0_8px_30px_rgba(0,0,0,0.25)] backdrop-blur-md"
+          style={{ x: followX, y: followY }}
+          initial={false}
+          animate={{ scale: active ? 1 : 0, opacity: active ? 1 : 0 }}
+          transition={{ duration: 0.45, ease: EASE }}
+        >
+          View
+          <ArrowUpRight className="size-3.5" />
+        </motion.div>
+      )}
     </div>
   );
 }
@@ -194,323 +245,65 @@ export default function Works({
   heading = "Projects.",
   showViewAll = true,
 }: WorksProps) {
-  const works: WorkCardData[] =
-    data && data.length > 0
-      ? data.map((w) => ({
-          id: w.id,
-          title: w.title,
-          client: w.client,
-          imageUrl: w.image_url,
-          hoverImageUrl: w.hover_image_url,
-        }))
-      : [];
+  const all: ShowcaseProject[] = (data ?? []).map((w) => ({
+    id: w.id,
+    title: w.title,
+    type: w.client?.trim() ?? "",
+    location: toDomain(w.project_url),
+    image: w.image_url?.trim() ?? "",
+    year: toYear(w.created_at),
+  }));
+  const projects = typeof featuredCount === "number" ? all.slice(0, featuredCount) : all;
 
-  const visibleWorks =
-    typeof featuredCount === "number" ? works.slice(0, featuredCount) : works;
-
-  const sectionRef = useRef<HTMLElement>(null);
-  const pinRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const progressRef = useRef<HTMLDivElement>(null);
-  const mobileTrackRef = useRef<HTMLDivElement>(null);
-  const ctaRef = useRef<HTMLDivElement>(null);
-
-  useMagnetic(ctaRef, 0.25);
-
-  useLayoutEffect(() => {
-    if (typeof window === "undefined") return;
-    if (visibleWorks.length === 0) return;
-
-    const ctx = gsap.context(() => {
-      const mm = gsap.matchMedia();
-
-      // --- Desktop: horizontal pinned scroll gallery -----------------------
-      mm.add(
-        {
-          isDesktop: "(min-width: 768px)",
-          reduceMotion: "(prefers-reduced-motion: reduce)",
-        },
-        (context) => {
-          const { isDesktop, reduceMotion } = context.conditions as {
-            isDesktop: boolean;
-            reduceMotion: boolean;
-          };
-          if (!isDesktop || reduceMotion) return;
-
-          const track = trackRef.current;
-          const pin = pinRef.current;
-          if (!track || !pin) return;
-
-          const panels = gsap.utils.toArray<HTMLElement>("[data-panel]");
-          if (panels.length === 0) return;
-
-          const getScrollDistance = () => track.scrollWidth - window.innerWidth;
-
-          const horizontal = gsap.to(track, {
-            x: () => -getScrollDistance(),
-            ease: "none",
-            scrollTrigger: {
-              trigger: pin,
-              start: "top top",
-              end: () => `+=${getScrollDistance()}`,
-              // Lenis already smooths the wheel; `true` follows it 1:1 instead of
-              // adding a second layer of catch-up delay on top.
-              scrub: true,
-              pin: true,
-              anticipatePin: 1,
-              invalidateOnRefresh: true,
-              onUpdate: (self) => {
-                if (progressRef.current) {
-                  gsap.set(progressRef.current, { scaleX: self.progress });
-                }
-              },
-            },
-          });
-
-          // Per-panel: media drift inside the frame + title reveal. Transform-only,
-          // so the track stays a single GPU layer that never needs repainting.
-          panels.forEach((panel) => {
-            const media = panel.querySelector<HTMLElement>("[data-panel-media]");
-            const title = panel.querySelector<HTMLElement>("[data-panel-title]");
-
-            // Media parallax inside frame.
-            if (media) {
-              gsap.fromTo(
-                media,
-                { xPercent: -10 },
-                {
-                  xPercent: 10,
-                  ease: "none",
-                  scrollTrigger: {
-                    trigger: panel,
-                    containerAnimation: horizontal,
-                    start: "left right",
-                    end: "right left",
-                    scrub: true,
-                  },
-                }
-              );
-            }
-
-            // Title mask reveal.
-            if (title) {
-              gsap.fromTo(
-                title,
-                { yPercent: 120, autoAlpha: 0 },
-                {
-                  yPercent: 0,
-                  autoAlpha: 1,
-                  ease: "power3.out",
-                  duration: 0.8,
-                  scrollTrigger: {
-                    trigger: panel,
-                    containerAnimation: horizontal,
-                    start: "left 80%",
-                    toggleActions: "play none none reverse",
-                  },
-                }
-              );
-            }
-          });
-
-          // Header intro
-          gsap.from("[data-works-header]", {
-            y: 40,
-            autoAlpha: 0,
-            duration: 0.9,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: "top 75%",
-            },
-          });
-        }
-      );
-
-      // --- Mobile: staggered entrance for the swipe carousel ---------------
-      mm.add(
-        {
-          isMobile: "(max-width: 767px)",
-          reduceMotion: "(prefers-reduced-motion: reduce)",
-        },
-        (context) => {
-          const { isMobile, reduceMotion } = context.conditions as {
-            isMobile: boolean;
-            reduceMotion: boolean;
-          };
-          if (!isMobile || reduceMotion) return;
-
-          const cards = gsap.utils.toArray<HTMLElement>(".gsap-works-mobile-card");
-          if (cards.length === 0) return;
-
-          gsap.from(cards, {
-            y: 40,
-            autoAlpha: 0,
-            duration: 0.7,
-            ease: "power3.out",
-            stagger: 0.12,
-            scrollTrigger: {
-              trigger: mobileTrackRef.current,
-              start: "top 80%",
-              toggleActions: "play none none reverse",
-            },
-          });
-        }
-      );
-    }, sectionRef);
-
-    const refreshTimer = window.setTimeout(() => {
-      ScrollTrigger.sort();
-      ScrollTrigger.refresh();
-    }, 300);
-
-    return () => {
-      window.clearTimeout(refreshTimer);
-      ctx.revert();
-    };
-  }, [visibleWorks.length]);
-
-  if (visibleWorks.length === 0) return null;
+  if (!projects.length) return null;
 
   return (
-    <section
-      ref={sectionRef}
-      className="relative w-full bg-background select-none"
-      id={sectionId}
-    >
-      {/* Section Header */}
-      <div className="w-full max-w-7xl mx-auto px-4 md:px-8 pt-14 md:pt-28">
-        <div
-          data-works-header
-          className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 md:mb-16"
-        >
+    <section id={sectionId} className="border-t border-neutral-200 py-24 sm:py-32 dark:border-neutral-800">
+      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <motion.span
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={REVEAL_VIEWPORT}
-              transition={BASE_REVEAL}
-              className="text-[10px] md:text-xs font-bold tracking-[0.25em] uppercase text-muted-foreground block mb-3"
-            >
-              {label}
-            </motion.span>
-            <h2 className="text-4xl sm:text-6xl md:text-8xl font-medium tracking-tighter leading-none">
-              <BlurText
-                text={heading}
-                delay={60}
-                animateBy="letters"
-                direction="bottom"
-                className="inline-flex"
-              />
+            <p className="mb-5 text-xs font-bold uppercase tracking-[0.25em] text-neutral-500">{label}</p>
+            <h2 className="text-4xl font-medium tracking-tight sm:text-5xl md:text-7xl">
+              <BlurText text={heading} delay={60} animateBy="letters" direction="bottom" className="inline-flex" />
             </h2>
           </div>
 
-          {/* Desktop Scroll Indicator */}
-          <div className="hidden md:flex items-center gap-3 text-muted-foreground/70 text-xs font-mono font-bold uppercase tracking-widest">
-            <span>SCROLL TO EXPLORE</span>
-            <motion.span
-              animate={{ x: [0, 6, 0] }}
-              transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+          {showViewAll ? (
+            <Link
+              href="/projects"
+              className="rounded-full border border-neutral-300 px-5 py-3 text-sm transition hover:border-neutral-900 dark:border-neutral-700 dark:hover:border-neutral-100"
             >
-              →
-            </motion.span>
-          </div>
+              All projects →
+            </Link>
+          ) : null}
+        </div>
 
-          {/* Mobile Swipe Hint */}
-          <div className="flex md:hidden items-center gap-2 text-muted-foreground text-[10px] font-mono font-bold uppercase tracking-widest">
-            <span>SWIPE TO EXPLORE</span>
-            <motion.span
-              animate={{ x: [0, 4, 0] }}
-              transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-            >
-              →
-            </motion.span>
-          </div>
+        <div className="mt-16 grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-6">
+          {projects.map((project, index) => {
+            const tile = tileFor(index, projects.length);
+            const meta = [project.type, project.location].filter(Boolean).join(" · ");
+
+            return (
+              <article key={project.id} className={TILE[tile].col}>
+                <Link href={`/projects/${project.id}`} className="group relative block">
+                  <ProjectHoverFrame project={project} tile={tile} />
+
+                  <div className="mt-3 grid grid-cols-[auto_1fr_auto] items-start gap-x-4 text-sm">
+                    <span className="font-mono text-xs leading-5">[ {String(index + 1).padStart(2, "0")} ]</span>
+
+                    <div className="min-w-0">
+                      <h3 className="truncate text-sm font-medium leading-5">{project.title}</h3>
+                      {meta ? <p className="truncate leading-5 text-neutral-500">{meta}</p> : null}
+                    </div>
+
+                    {project.year ? <span className="font-mono text-xs leading-5">© {project.year}</span> : null}
+                  </div>
+                </Link>
+              </article>
+            );
+          })}
         </div>
       </div>
-
-      {/* MOBILE LAYOUT: Horizontal touch swipe carousel */}
-      <div
-        ref={mobileTrackRef}
-        className="flex md:hidden overflow-x-auto snap-x snap-mandatory scrollbar-none gap-4 px-4 pb-14"
-      >
-        {visibleWorks.map((work) => (
-          <MobileProjectCard
-            key={work.id}
-            work={work}
-          />
-        ))}
-      </div>
-
-      {/* DESKTOP LAYOUT: GSAP horizontal pinned gallery */}
-      <div ref={pinRef} className="hidden md:block relative w-full overflow-hidden h-screen">
-
-        {/* Scroll progress bar */}
-        <div className="absolute top-0 left-0 right-0 h-[3px] bg-white/5 z-20">
-          <div
-            ref={progressRef}
-            className="h-full w-full origin-left scale-x-0 bg-foreground/70"
-          />
-        </div>
-
-        {/* Vignette */}
-        <div className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgba(0,0,0,0.35))]" />
-
-        <div className="relative z-10 flex h-full items-center">
-          <div
-            ref={trackRef}
-            className="flex items-center gap-10 lg:gap-16 pl-[8vw] pr-[8vw] will-change-transform"
-          >
-            {visibleWorks.map((work, index) => (
-              <GalleryPanel
-                key={work.id}
-                work={work}
-                index={index}
-              />
-            ))}
-
-            {/* End CTA panel inside the horizontal track */}
-            {showViewAll && (
-              <div
-                data-panel
-                className="shrink-0 h-[64vh] w-[70vw] sm:w-[50vw] lg:w-[34vw] rounded-3xl border border-white/10 bg-neutral-950 flex flex-col items-center justify-center text-center px-8"
-              >
-                <span className="text-[10px] font-bold tracking-[0.3em] uppercase text-muted-foreground mb-4 block">
-                  MORE EXPERIMENTS & WORKS
-                </span>
-                <h3 className="text-2xl lg:text-4xl font-medium tracking-tight mb-8 text-foreground">
-                  Discover the complete project archive
-                </h3>
-                <div ref={ctaRef} className="inline-block">
-                  <Link href="/projects">
-                    <LiquidButton variant="secondary" size="default" rounded="full">
-                      Explore More Works →
-                    </LiquidButton>
-                  </Link>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-      </div>
-
-      {/* Mobile bottom CTA */}
-      {showViewAll && (
-        <div className="flex md:hidden flex-col items-center text-center pb-14 px-4">
-          <span className="text-[10px] font-bold tracking-[0.25em] uppercase text-muted-foreground mb-4 block">
-            MORE EXPERIMENTS & WORKS
-          </span>
-          <h3 className="text-xl font-medium tracking-tight mb-8 text-foreground">
-            Discover the complete project archive
-          </h3>
-          <Link href="/projects">
-            <LiquidButton variant="secondary" size="default" rounded="full">
-              Explore More Works →
-            </LiquidButton>
-          </Link>
-        </div>
-      )}
     </section>
   );
 }

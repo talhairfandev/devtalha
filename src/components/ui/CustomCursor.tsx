@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useSpring } from "framer-motion";
 
-type CursorType = "default" | "hover" | "view";
+type CursorType = "default" | "hover" | "view" | "none";
 
 export const CustomCursor = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -48,12 +48,16 @@ export const CustomCursor = () => {
       const target = e.target as HTMLElement;
       if (!target) return;
 
+      // Elements that draw their own cursor (e.g. the project "View" pill) hide this one.
+      const hiddenElement = target.closest('[data-cursor="none"]');
       const viewElement = target.closest('[data-cursor="view"]');
       const interactiveElement = target.closest(
         'a, button, [role="button"], input, select, textarea, .cursor-pointer, .roll-text'
       );
 
-      if (viewElement) {
+      if (hiddenElement) {
+        setCursorType("none");
+      } else if (viewElement) {
         setCursorType("view");
       } else if (interactiveElement) {
         setCursorType("hover");
@@ -108,9 +112,9 @@ export const CustomCursor = () => {
         translateY: "-50%",
       }}
       animate={{
-        scale: isVisible ? 1 : 0,
-        opacity: isVisible ? 1 : 0,
-        ...variants[cursorType],
+        scale: isVisible && cursorType !== "none" ? 1 : 0,
+        opacity: isVisible && cursorType !== "none" ? 1 : 0,
+        ...variants[cursorType === "none" ? "default" : cursorType],
       }}
       transition={{
         type: "spring",

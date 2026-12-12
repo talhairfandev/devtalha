@@ -54,7 +54,7 @@ export default function Footer({ data }: { data?: FooterSection | null }) {
       <div className="relative w-full bg-[#000000] overflow-hidden pt-24 pb-12">
         {hasBackgroundImage ? (
           <>
-            <ParallaxMedia amount={10}>
+            <ParallaxMedia strength={10}>
               <MediaRenderer
                 src={footerBackgroundImage}
                 alt="Footer background"

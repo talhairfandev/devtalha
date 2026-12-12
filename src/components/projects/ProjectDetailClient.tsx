@@ -269,7 +269,7 @@ export default function ProjectDetailClient({ project, nextProject }: ProjectDet
                 }`}
               >
                 <div className={`relative w-full ${isHero ? "aspect-[16/9] md:aspect-[21/9]" : "aspect-[16/10] sm:aspect-[16/9]"}`}>
-                  <ParallaxMedia amount={6}>
+                  <ParallaxMedia strength={6}>
                     <MediaRenderer
                       src={img}
                       alt={`${project.title} showcase exhibit ${idx + 1}`}

@@ -417,7 +417,7 @@ export default function Services({ data, meta }: { data?: ServicesItem[] | null;
                                     transition={allowHover ? { duration: 0.4, ease: PREMIUM_EASE } : undefined}
                                     className="relative w-full h-full"
                                   >
-                                    <ParallaxMedia amount={6}>
+                                    <ParallaxMedia strength={6}>
                                       <MediaRenderer
                                         src={img}
                                         alt={`${service.title} detail ${imgIdx + 1}`}
