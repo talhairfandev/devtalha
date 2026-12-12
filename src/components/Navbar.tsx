@@ -2,7 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
-import { X, Menu, ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -17,6 +17,17 @@ const navLinks = [
   { label: "PROCESS", href: "/#process" },
   { label: "CONTACT", href: "/#contact" },
 ];
+
+const socialLinks = [
+  { label: "Instagram", href: "https://www.instagram.com/talhairfandev" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/talhairfandev/" },
+  { label: "GitHub", href: "https://github.com/talhairfandev" },
+  { label: "X", href: "https://x.com/talhafrompak" },
+];
+
+// Same curtain curve as the preloader.
+const CURTAIN_EASE = [0.76, 0, 0.24, 1] as const;
+const REVEAL_EASE = [0.22, 1, 0.36, 1] as const;
 
 function MagneticWrapper({ children, className }: { children: React.ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -48,6 +59,24 @@ export default function Navbar() {
       document.body.style.overflow = "unset";
     };
   }, [isMenuOpen]);
+
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Escape closes the menu; focus moves into it when it opens.
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    const focusTimer = window.setTimeout(() => menuRef.current?.querySelector<HTMLElement>("a")?.focus(), 350);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.clearTimeout(focusTimer);
+    };
+  }, [isMenuOpen]);
+
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : !href.includes("#") && !!pathname?.startsWith(href));
 
   const handleNavLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string, label: string) => {
     // Always close the mobile menu when a nav link is tapped.
@@ -173,55 +202,132 @@ export default function Navbar() {
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-expanded={isMenuOpen}
-            className="text-white px-5 py-2 text-[10px] font-bold tracking-widest flex items-center gap-2 cursor-pointer"
+            aria-controls="mobile-menu"
+            className="text-white pl-3 pr-1 py-2 text-[10px] font-bold tracking-widest flex items-center gap-3 cursor-pointer"
           >
-            {isMenuOpen ? <X size={14} /> : <Menu size={14} />}
-            {isMenuOpen ? "CLOSE" : "MENU"}
+            <span className="w-11 text-right">{isMenuOpen ? "CLOSE" : "MENU"}</span>
+            {/* Two lines that morph into an X */}
+            <span aria-hidden="true" className="relative block h-3 w-5">
+              <motion.span
+                className="absolute left-0 top-[3px] h-px w-full bg-current"
+                animate={isMenuOpen ? { y: 3, rotate: 45 } : { y: 0, rotate: 0 }}
+                transition={{ duration: 0.45, ease: REVEAL_EASE }}
+              />
+              <motion.span
+                className="absolute left-0 top-[9px] h-px w-full bg-current"
+                animate={isMenuOpen ? { y: -3, rotate: -45 } : { y: 0, rotate: 0 }}
+                transition={{ duration: 0.45, ease: REVEAL_EASE }}
+              />
+            </span>
           </button>
         </div>
       </motion.header>
 
-      {/* Mobile Menu Overlay — z-[60] to sit above header z-50 */}
+      {/* Mobile menu: curtain panel under the header (z-[70], which stays visible
+          with its CLOSE button). */}
       <AnimatePresence>
         {isMenuOpen && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4 }}
-            className="fixed inset-0 z-[60] md:hidden bg-black flex flex-col items-center justify-center p-6"
+            id="mobile-menu"
+            ref={menuRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site navigation"
+            initial={{ clipPath: "inset(0% 0% 100% 0%)" }}
+            animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
+            exit={{ clipPath: "inset(0% 0% 100% 0%)", transition: { duration: 0.6, ease: CURTAIN_EASE, delay: 0.1 } }}
+            transition={{ duration: 0.75, ease: CURTAIN_EASE }}
+            className="fixed inset-0 z-[60] md:hidden flex flex-col bg-[#070707] text-white px-6 pt-28 pb-8"
           >
-            <nav className="flex flex-col items-center gap-8">
-              {navLinks.map((link, idx) => (
-                <motion.div
-                  key={link.label}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.1 + 0.2 }}
-                >
-                  <Link
-                    href={link.href}
-                    onClick={(e) => handleNavLinkClick(e, link.href, link.label)}
-                    className="text-4xl font-medium tracking-tighter text-white hover:text-white/60 transition-colors"
-                  >
-                    {link.label}
-                  </Link>
-                </motion.div>
-              ))}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.6 }}
-              >
-                <Link
-                  href="/#contact"
-                  onClick={(e) => handleNavLinkClick(e, "/#contact", "CONTACT")}
-                  className="mt-8 inline-block bg-white text-black px-10 py-4 text-[12px] font-bold uppercase tracking-[0.25em] hover:bg-gray-200 transition-colors"
-                >
-                  CONTACT US
-                </Link>
-              </motion.div>
+            {/* Faint grid texture for depth */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-[0.04] [background-image:linear-gradient(to_right,white_1px,transparent_1px)] [background-size:25%_100%]"
+            />
+
+            <motion.span
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { delay: 0.45, duration: 0.5 } }}
+              exit={{ opacity: 0, transition: { duration: 0.2 } }}
+              className="relative mb-6 font-mono text-[10px] uppercase tracking-[0.25em] text-white/40"
+            >
+              [ Menu ]
+            </motion.span>
+
+            <nav className="relative">
+              <ul className="border-t border-white/10">
+                {navLinks.map((link, idx) => {
+                  const active = isActive(link.href);
+                  return (
+                    <li key={link.label} className="border-b border-white/10">
+                      <Link
+                        href={link.href}
+                        onClick={(e) => handleNavLinkClick(e, link.href, link.label)}
+                        aria-current={active ? "page" : undefined}
+                        className="group flex items-center gap-4 py-3 [@media(min-height:760px)]:py-4 focus-visible:outline-none"
+                      >
+                        <span className="w-7 shrink-0 font-mono text-[11px] tabular-nums text-white/40">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        {/* Masked line: the label rises out of its own row */}
+                        <span className="flex-1 overflow-hidden py-1">
+                          <motion.span
+                            className={`block text-[2.2rem] [@media(min-height:760px)]:text-[2.6rem] leading-none font-medium tracking-tighter capitalize transition-colors group-focus-visible:text-white/60 group-active:text-white/60 ${active ? "text-white" : "text-white/85"}`}
+                            initial={{ y: "110%" }}
+                            animate={{ y: "0%", transition: { duration: 0.8, ease: REVEAL_EASE, delay: 0.3 + idx * 0.06 } }}
+                            exit={{ y: "110%", transition: { duration: 0.35, ease: CURTAIN_EASE, delay: idx * 0.025 } }}
+                          >
+                            {link.label.toLowerCase()}
+                          </motion.span>
+                        </span>
+                        <motion.span
+                          aria-hidden="true"
+                          className="shrink-0 text-white/50"
+                          initial={{ opacity: 0, x: -6 }}
+                          animate={{ opacity: 1, x: 0, transition: { duration: 0.5, delay: 0.5 + idx * 0.06 } }}
+                          exit={{ opacity: 0, transition: { duration: 0.15 } }}
+                        >
+                          {active ? (
+                            <span className="block h-2 w-2 rounded-full bg-white" />
+                          ) : (
+                            <ArrowUpRight size={18} strokeWidth={1.5} />
+                          )}
+                        </motion.span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
             </nav>
+
+            {/* Footer: socials + call to action */}
+            <motion.div
+              className="relative mt-auto flex flex-col gap-6 pt-8"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: REVEAL_EASE, delay: 0.65 } }}
+              exit={{ opacity: 0, transition: { duration: 0.2 } }}
+            >
+              <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/60">
+                {socialLinks.map((s) => (
+                  <li key={s.label}>
+                    <a href={s.href} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-white focus-visible:text-white">
+                      {s.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+
+              <Link
+                href="/#contact"
+                onClick={(e) => handleNavLinkClick(e, "/#contact", "CONTACT")}
+                className="flex items-center justify-between rounded-full bg-white pl-6 pr-2 py-2 text-black"
+              >
+                <span className="text-[12px] font-bold uppercase tracking-[0.2em]">Start a project</span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black text-white">
+                  <ArrowUpRight size={16} />
+                </span>
+              </Link>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
