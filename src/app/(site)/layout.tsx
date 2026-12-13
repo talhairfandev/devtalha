@@ -15,10 +15,10 @@ export default async function SiteLayout({
   return (
     <SmoothScroll>
       <PageTransition>
-        <div className="w-full">
+        <div className="w-full isolate">
           <ClientSideEffects />
           <Navbar />
-          <main className="min-h-screen w-full flex flex-col">
+          <main className="min-h-screen w-full flex flex-col bg-background">
             {children}
           </main>
           <Footer data={footerData} />

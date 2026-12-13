@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useSpring, useMotionValue, useInView, useScroll, useTransform } from "framer-motion";
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect } from "react";
 import BlockRevealText from "./BlockRevealText";
 import type { AboutSection, AboutStat } from "@/types/content";
 import { useMotionPreferences } from "@/hooks/useMotionPreferences";
@@ -12,18 +12,20 @@ function AnimatedCounter({ target, suffix = "" }: { target: number; suffix?: str
   const isInView = useInView(ref, REVEAL_VIEWPORT);
   const motionValue = useMotionValue(0);
   const springValue = useSpring(motionValue, { stiffness: 30, damping: 25 });
-  const [display, setDisplay] = useState(0);
 
   useEffect(() => {
     if (isInView) motionValue.set(target);
   }, [isInView, motionValue, target]);
 
   useEffect(() => {
-    const unsub = springValue.on("change", (v) => setDisplay(Math.round(v)));
+    // Write the number straight into the DOM: no React re-render per frame.
+    const unsub = springValue.on("change", (v) => {
+      if (ref.current) ref.current.textContent = `${Math.round(v)}${suffix}`;
+    });
     return unsub;
-  }, [springValue]);
+  }, [springValue, suffix]);
 
-  return <span ref={ref}>{display}{suffix}</span>;
+  return <span ref={ref}>0{suffix}</span>;
 }
 
 // Animation variants

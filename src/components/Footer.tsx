@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import MediaRenderer from "@/components/ui/MediaRenderer";
 import ParallaxMedia from "@/components/ui/ParallaxMedia";
@@ -35,6 +35,44 @@ export default function Footer({ data }: { data?: FooterSection | null }) {
     ? "w-full sm:w-auto text-zinc-900 px-4 py-[18px] text-[11px] font-bold uppercase tracking-[0.2em] hover:text-zinc-700 transition-colors"
     : "w-full sm:w-auto text-white px-4 py-[18px] text-[11px] font-bold uppercase tracking-[0.2em] hover:text-white/60 transition-colors";
 
+  // Sticky reveal (plain CSS sticky, no scroll handlers). When the footer is
+  // taller than the screen (e.g. phones), pin it by its top edge instead so its
+  // top part is never hidden: bottom = screen height - footer height.
+  const footerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const footer = footerRef.current;
+    if (!footer) return;
+    const update = () => {
+      const offset = Math.min(0, window.innerHeight - footer.offsetHeight);
+      footer.style.bottom = `${offset}px`;
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(footer);
+    window.addEventListener("resize", update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  // The sticky footer always sits at the bottom of the viewport behind the page,
+  // so visibility checks on the footer itself always say "visible". Instead,
+  // watch a marker at the end of the page content: the footer is uncovered once
+  // that marker reaches the viewport (with one screen of head start).
+  const revealMarkerRef = useRef<HTMLDivElement>(null);
+  const [isRevealed, setIsRevealed] = useState(false);
+  useEffect(() => {
+    const marker = revealMarkerRef.current;
+    if (!marker) return;
+    const io = new IntersectionObserver(
+      ([entry]) => setIsRevealed(entry.isIntersecting || entry.boundingClientRect.top < 0),
+      { rootMargin: "0px 0px 100% 0px" }
+    );
+    io.observe(marker);
+    return () => io.disconnect();
+  }, []);
+
   const handleContactClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
     if (typeof window !== "undefined") {
@@ -50,7 +88,9 @@ export default function Footer({ data }: { data?: FooterSection | null }) {
   };
 
   return (
-    <footer className="w-full cv-auto relative z-10 section-dark">
+    <>
+    <div ref={revealMarkerRef} aria-hidden="true" className="h-px -mb-px" />
+    <footer ref={footerRef} className="w-full sticky bottom-0 -z-10 section-dark">
       <div className="relative w-full bg-[#000000] overflow-hidden pt-24 pb-12">
         {hasBackgroundImage ? (
           <>
@@ -186,6 +226,7 @@ export default function Footer({ data }: { data?: FooterSection | null }) {
             speed={2.5}
             curveAmount={180}
             interactive={true}
+            paused={!isRevealed}
             className={isDarkTextTheme ? "fill-zinc-900" : "fill-white/85"}
           />
         </div>
@@ -200,5 +241,6 @@ export default function Footer({ data }: { data?: FooterSection | null }) {
         </div>
       </div>
     </footer>
+    </>
   );
 }
